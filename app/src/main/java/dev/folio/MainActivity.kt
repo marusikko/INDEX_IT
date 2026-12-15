@@ -84,7 +84,6 @@ class MainActivity : ComponentActivity() {
                     when (event) {
                         is Effect.Drawn -> if (nav.currentDestination?.route == "paint/{id}" &&
                             nav.currentBackStackEntry?.arguments?.getLong("id") == event.id) {
-                            showArt(true)
                             nav.popBackStack()
                         }
                         is Effect.Edited -> if (nav.currentDestination?.route == "edit/{id}" &&
@@ -116,7 +115,7 @@ class MainActivity : ComponentActivity() {
                             open = { nav.navigate("entry/$it") { launchSingleTop = true } },
                             remove = model::remove, profile = { profile = true },
                             add = { nav.navigate("add") { launchSingleTop = true } },
-                            artwork = { showArt(!art) }, reorder = model::reorder, setIcon = model::setIcon)
+                            artwork = { showArt(!art) }, reorder = model::reorder, setIcon = model::setIcon, arrange = model::arrange, rename = model::rename)
                         }
                     }
                     composable("entry/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { route ->
@@ -125,7 +124,7 @@ class MainActivity : ComponentActivity() {
                         if (entry != null) {
                             val category = shelf.categories.firstOrNull { it.id == entry.categoryId }
                             CompositionLocalProvider(ScreenMotion provides this) {
-                            Details(entry, category?.label.orEmpty(), { nav.popBackStack() }, { model.rate(id, it) },
+                            Details(entry, category?.displayTitle().orEmpty(), { nav.popBackStack() }, { model.rate(id, it) },
                                 { nav.navigate("paint/$id") { launchSingleTop = true } }, { model.remove(id) }, { nav.navigate("edit/$id") { launchSingleTop = true } },
                                 { model.stage(id, it) }, { text, flush -> model.describe(id, text, flush) })
                             }

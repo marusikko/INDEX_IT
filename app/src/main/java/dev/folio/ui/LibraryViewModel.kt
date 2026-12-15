@@ -62,7 +62,7 @@ class LibraryViewModel(app: Application, private val saved: SavedStateHandle) : 
     private val filters = selection.map { it.copy(categoryId = "") }.distinctUntilChanged()
     private val indexed = combine(repository.entries, repository.categories, filters) { entries, tabs, filter ->
         val custom = tabs.first { it.kind == Kind.CUSTOM }
-        val fixed = Category.defaults + custom.copy(label = "Custom")
+        val fixed = tabs.filter { it.kind != Kind.CUSTOM || it.id == custom.id }
         val all = entries.map {
             if (it.kind == Kind.CUSTOM && it.categoryId != custom.id) it.copy(categoryId = custom.id) else it
         }
@@ -81,7 +81,7 @@ class LibraryViewModel(app: Application, private val saved: SavedStateHandle) : 
     }.flowOn(Dispatchers.Default)
 
     val state = combine(indexed, selection) { shelf, selected ->
-        val id = if (selected.categoryId.startsWith("user/")) shelf.categories.last().id else selected.categoryId
+        val id = if (selected.categoryId.startsWith("user/")) shelf.categories.first { it.kind == Kind.CUSTOM }.id else selected.categoryId
         shelf.copy(selection = selected.copy(categoryId = id))
     }.catch {
         events.send(Effect.Message("Could not open the library"))
@@ -112,6 +112,8 @@ class LibraryViewModel(app: Application, private val saved: SavedStateHandle) : 
     }
 
     fun toggle(id: Long) = execute("Could not change favorite") { repository.toggle(id) }
+    fun arrange(ids: List<String>) = execute("Could not save shelf order") { repository.arrange(ids) }
+    fun rename(label: String) = execute("Could not save changes. Check the cover and free space.") { repository.rename(label) }
     fun setIcon(icon: CategoryIcon) = execute("Could not save icon") { repository.setIcon(icon) }
 
     fun reorder(categoryId: String, ids: List<Long>) = execute("Could not save shelf order") {

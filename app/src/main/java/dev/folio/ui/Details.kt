@@ -1,5 +1,8 @@
 package dev.folio.ui
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
 import android.content.ActivityNotFoundException
 import dev.folio.data.CoverChoice
 import dev.folio.data.Catalog
@@ -70,6 +73,14 @@ fun Details(
     stage: (Stage) -> Unit,
     describe: (String, Boolean) -> Unit
 ) {
+    val globalArt = LocalArtwork.current
+    var drawn by rememberSaveable(entry.id) { mutableStateOf(globalArt) }
+    var lastDrawing by rememberSaveable(entry.id) { mutableStateOf(entry.drawingPath) }
+    LaunchedEffect(entry.drawingPath) {
+        if (lastDrawing != entry.drawingPath) drawn = entry.drawingPath != null
+        lastDrawing = entry.drawingPath
+    }
+    val tick = rememberTick()
     var confirming by rememberSaveable(entry.id) { mutableStateOf(false) }
     if (confirming) {
         ConfirmDelete(entry, dismiss = { confirming = false }, remove = {
@@ -88,7 +99,15 @@ fun Details(
                     contentAlignment = Alignment.Center
                 ) {
                     Box(Modifier.padding(vertical = 14.dp).width(posterWidth).shadow(8.dp, Tile)) {
-                        MovingPoster(entry)
+                        CompositionLocalProvider(LocalArtwork provides drawn) {
+                            Box(Modifier.pointerInput(entry.id) {
+                                var dx = 0f
+                                detectHorizontalDragGestures(
+                                    onDragStart = { dx = 0f },
+                                    onDragEnd = { if (abs(dx) > 28.dp.toPx()) { tick(); drawn = !drawn } }
+                                ) { change, amount -> change.consume(); dx += amount }
+                            }) { MovingPoster(entry) }
+                        }
                     }
 
                 }
@@ -107,7 +126,7 @@ fun Details(
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    Text(tr(categoryName).uppercase(), style = Mono, color = Muted,
+                    Text(categoryName.uppercase(), style = Mono, color = Muted,
                         modifier = Modifier.widthIn(max = this@BoxWithConstraints.maxWidth * .31f),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.weight(1f))
@@ -386,7 +405,7 @@ private fun EntryField(
         isError = invalid,
         supportingText = if (invalid) ({ Text(tr("Enter a positive number or leave blank")) }) else null,
         keyboardOptions = KeyboardOptions(
-            capitalization = if (digits == null) KeyboardCapitalization.Words else KeyboardCapitalization.None,
+            capitalization = if (digits == null) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
             keyboardType = if (digits == null) KeyboardType.Text else KeyboardType.Number,
             imeAction = if (last) ImeAction.Done else ImeAction.Next
         ),

@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -25,9 +27,10 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
         loadSamples()
         emitAll(dao.observe())
     }
+    private val tabState = MutableStateFlow<List<Category>?>(null)
     val categories = flow {
         loadSamples()
-        emitAll(dao.observeCategories())
+        emitAll(tabState.filterNotNull())
     }
 
     // A backup must keep its covers alive until the final byte has been written.
@@ -51,6 +54,7 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
                 // Reclaim any file left behind by an interrupted save or import.
                 val live = dao.snapshot().flatMap { listOfNotNull(it.coverPath, it.drawingPath) }.toSet()
                 covers.listFiles()?.filter { it.absolutePath !in live }?.forEach { it.delete() }
+                tabState.value = dao.categories()
                 initialized = true
             }
             action()
@@ -61,9 +65,28 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
 
     suspend fun toggle(id: Long) = serialized { dao.toggle(id) }
 
+    private suspend fun saveTabs(tabs: List<Category>) {
+        dao.mergeCategories(tabs)
+        tabState.value = dao.categories()
+    }
+
+    suspend fun arrange(ids: List<String>) = serialized {
+        val tabs = dao.categories().associateBy { it.id }
+        require(ids.size == 4 && ids.distinct().size == 4)
+        saveTabs((ids + (tabs.keys - ids.toSet())).mapIndexed { i, id ->
+            tabs.getValue(id).copy(position = i.toLong())
+        })
+    }
+
+    suspend fun rename(label: String) = serialized {
+        require(label.isNotBlank() && label.length <= Category.MAX_LENGTH && label.none { it.isISOControl() })
+        val custom = dao.categories().first { it.kind == Kind.CUSTOM }
+        saveTabs(listOf(custom.copy(label = label)))
+    }
+
     suspend fun setIcon(icon: CategoryIcon) = serialized {
         val custom = dao.categories().first { it.kind == Kind.CUSTOM }
-        dao.mergeCategories(listOf(custom.copy(icon = icon)))
+        saveTabs(listOf(custom.copy(icon = icon)))
     }
 
     suspend fun reorder(categoryId: String, visibleIds: List<Long>) = serialized {
@@ -217,6 +240,7 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
             dao.merge(library.entries)
             dao.normalizePlatforms()
         }
+        tabState.value = dao.categories()
         merged.entries.forEach { discard(old[it.id]?.coverPath); discard(old[it.id]?.drawingPath) }
         merged.entries.size
     }

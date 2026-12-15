@@ -13,7 +13,7 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 private const val MANIFEST = "library.json"
-private const val FORMAT = "dev.folio.library/5"
+private const val FORMAT = "dev.folio.library/6"
 private const val MAX_RECORDS = 50_000
 private const val MAX_JSON = 32L * 1024 * 1024
 private const val MAX_COVER = 8L * 1024 * 1024
@@ -39,6 +39,7 @@ internal fun writeArchive(output: OutputStream, entries: List<Entry>, categories
         json.name("categories").beginArray()
         categories.forEach { category ->
             json.beginObject()
+            json.name("id").value(category.id)
             json.name("label").value(category.label)
             json.name("icon").value(category.icon.name)
             json.name("createdAt").value(category.createdAt)
@@ -148,20 +149,25 @@ private fun readManifest(input: InputStream): ManifestData = with(JsonReader(inp
     beginObject()
     require(nextName() == "format")
     val format = nextString()
-    require(format in setOf(FORMAT, "dev.folio.library/4", "dev.folio.library/3", "dev.folio.library/2", "dev.folio.library/1"))
+    require(format in setOf(FORMAT, "dev.folio.library/5", "dev.folio.library/4", "dev.folio.library/3", "dev.folio.library/2", "dev.folio.library/1"))
     val categories = mutableMapOf<String, Category>()
-    if (format == FORMAT || format == "dev.folio.library/4" || format == "dev.folio.library/3") {
+    if (format == FORMAT || format == "dev.folio.library/5" || format == "dev.folio.library/4" || format == "dev.folio.library/3") {
         require(nextName() == "categories")
         beginArray()
         while (hasNext()) {
             require(categories.size < MAX_RECORDS)
             beginObject()
+            val stableId = if (format == FORMAT) {
+                require(nextName() == "id")
+                nextString().also { require(it.startsWith("user/") && it.length in 6..160 || Category.defaults.any { c -> c.id == it }) }
+            } else null
             require(nextName() == "label")
             val label = nextString()
             require(nextName() == "icon")
             val icon = CategoryIcon.valueOf(nextString())
             require(nextName() == "createdAt")
-            val category = Category.custom(label, icon, nextLong()).copy(position = categories.size.toLong())
+            val legacy = Category.custom(label, icon, nextLong())
+            val category = legacy.copy(id = stableId ?: legacy.id, label = label, position = categories.size.toLong())
             require(categories.put(category.id, category) == null)
             endObject()
         }

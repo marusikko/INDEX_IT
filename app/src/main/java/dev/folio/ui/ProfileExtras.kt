@@ -8,6 +8,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.*
+import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -69,7 +73,16 @@ internal fun avatarModel(): AvatarModel = viewModel(LocalContext.current as Comp
 @Composable
 internal fun Avatar(modifier: Modifier, fallback: @Composable () -> Unit) {
     val model = avatarModel()
-    Box(modifier.clip(CircleShape), contentAlignment = Alignment.Center) {
+    val angle = rememberInfiniteTransition(label = "Avatar").animateFloat(0f,360f,
+        infiniteRepeatable(tween(12500, easing = LinearEasing)),label = "Ring")
+    Box(modifier.clip(CircleShape).drawWithCache {
+        val stroke = 1.5.dp.toPx()
+        val brush = Brush.sweepGradient(listOf(Signal, Signal.copy(.15f), Ink.copy(.35f), Signal.copy(.18f), Signal))
+        onDrawWithContent {
+            drawContent()
+            rotate(angle.value) { drawCircle(brush, size.minDimension/2 - stroke/2, style = Stroke(stroke)) }
+        }
+    }, contentAlignment = Alignment.Center) {
         fallback()
         model.photo?.let { AsyncImage(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
         if (model.saving) CircularProgressIndicator(Modifier.size(22.dp), color = Signal)
@@ -95,7 +108,7 @@ internal fun SupportDialog(close: () -> Unit) {
     val handler = LocalUriHandler.current
     val context = LocalContext.current
     AlertDialog(onDismissRequest = close, containerColor = Sheet,
-        title = { Text("Support INDEX_IT", style = Mono) },
+        title = { Text(tr("Support author"), style = Mono) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tr("INDEX_IT is completely free, with no subscriptions or locked features. If you like the app, you can support me using the links below."))

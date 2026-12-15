@@ -76,13 +76,14 @@ fun Library(
     profile: () -> Unit,
     add: () -> Unit,
     artwork: () -> Unit,
+    arrange: (List<String>) -> Unit, rename: (String) -> Unit,
     setIcon: (CategoryIcon) -> Unit,
     reorder: (String, List<Long>) -> Unit
 ) {
     if (!shelf.ready) return
     val filter = shelf.selection
     val tabs = shelf.categories
-    val pager = key(tabs.map { it.id }) { rememberPagerState(initialPage = shelf.selectedIndex) { tabs.size } }
+    val pager = rememberPagerState(initialPage = shelf.selectedIndex) { tabs.size }
     val scope = rememberCoroutineScope()
     val tick = rememberTick()
     var editing by remember(filter.categoryId, filter.order, filter.query, filter.favorites, filter.status) { mutableStateOf(false) }
@@ -95,7 +96,7 @@ fun Library(
     LaunchedEffect(pager) {
         pager.interactionSource.interactions.collect { if (it is DragInteraction.Start && tabs.size > 1) tick() }
     }
-    LaunchedEffect(pager, shelf.selectedIndex) {
+    LaunchedEffect(pager, shelf.selectedIndex, tabs.map { it.id }) {
         if (pager.settledPage != shelf.selectedIndex) pager.scrollToPage(shelf.selectedIndex)
         snapshotFlow { pager.settledPage }.drop(1).collect { onPageChange(it) }
     }
@@ -117,7 +118,7 @@ fun Library(
     var listMode by remember { mutableStateOf(preferences.getBoolean("list", false)) }
     var cellWidth by remember(preferences) { mutableFloatStateOf(preferences.getFloat("cell-width", 0f)) }
     val focus = LocalFocusManager.current
-    var target by remember { mutableStateOf<Int?>(null) }
+    var target by remember(pager) { mutableStateOf<Int?>(null) }
     Surface(Modifier.fillMaxSize(), color = Paper, contentColor = Ink) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
             BoxWithConstraints(Modifier.widthIn(max = 1100.dp).fillMaxSize()) {
@@ -138,9 +139,9 @@ fun Library(
                 val short = maxHeight < 420.dp
                 val page = pager.currentPage.coerceIn(tabs.indices)
                 val count = shelf.itemsFor(tabs[page].id).size
-                val totalHeight = if (short) 52.dp else 93.dp
+                val totalHeight = if (short) 74.dp else 118.dp
                 val pixels = with(LocalDensity.current) { totalHeight.toPx() }
-                val scrolls = remember(pixels, filter.status, filter.query, filter.favorites, filter.order) {
+                val scrolls = remember(pixels, tabs.map { it.id }, filter.status, filter.query, filter.favorites, filter.order) {
                     List(tabs.size) { CountScroll(pixels) }
                 }
                 // Only four fixed tabs. Keep their lazy viewports ready on phones with enough RAM.
@@ -158,7 +159,8 @@ fun Library(
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))
                         .background(Sheet).padding(horizontal = 14.dp)) {
-                    PixelTotal(count, totalHeight, scrolls[page])
+                    PixelTotal(count, totalHeight - 26.dp, scrolls[page])
+                    CategoryCaption(tabs[page], totalHeight, scrolls[page], rename)
                     HorizontalPager(
                         state = pager,
                         beyondViewportPageCount = neighbors,
@@ -215,7 +217,7 @@ fun Library(
                                 }
                             }
                             CategoryRail(tabs, tabs[active].id, modifier = Modifier.weight(1f, fill = false)
-                                .widthIn(max = 340.dp), setIcon = setIcon, onSelect = { selected ->
+                                .widthIn(max = 340.dp), arrange = arrange, setIcon = setIcon, onSelect = { selected ->
                                 tick()
                                 val dest = tabs.indexOf(selected)
                                 target = dest
@@ -265,7 +267,7 @@ private fun Toolbar(filter: Selection, listMode: Boolean, short: Boolean, profil
         Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
             FilterButton(filter, count, change)
             Tool(if (listMode) Symbol.GRID else Symbol.LIST, if (listMode) tr("Grid") else tr("List"), action = switchLayout)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { BrandTitle(short) }
+            Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (editing) TextButton(onClick = done) { Text(tr("Done"), color = Signal) }
                 else {
@@ -284,6 +286,7 @@ private fun Toolbar(filter: Selection, listMode: Boolean, short: Boolean, profil
                 }
             }
         }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 105.dp), contentAlignment = Alignment.Center) { BrandTitle(short) }
     }
 }
 

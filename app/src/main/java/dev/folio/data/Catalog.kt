@@ -5,6 +5,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,9 +33,10 @@ data class CatalogItem(
     val creator: String? = null,
     val genres: String? = null,
     val minutes: Int? = null,
-    val platforms: List<String> = emptyList()
+    val platforms: List<String> = emptyList(),
+    val provider: String? = null
 ) : java.io.Serializable {
-    val source get() = if (id.startsWith("litres:")) "Литрес" else if (id.startsWith("/works/")) "Open Library" else "Wikipedia"
+    val source get() = provider ?: if (id.startsWith("litres:")) "Литрес" else if (id.startsWith("/works/")) "Open Library" else "Wikipedia"
     val summary get() = listOfNotNull(year?.toString(), author ?: creator, source).joinToString(" · ")
 }
 
@@ -93,7 +97,7 @@ internal val catalogHttp by lazy {
         .connectTimeout(6, TimeUnit.SECONDS).followSslRedirects(false)
         .addInterceptor { chain ->
             chain.proceed(chain.request().newBuilder()
-                .header("User-Agent", "INDEX_IT/1.3 (https://github.com/marusikko/INDEX_IT)").build())
+                .header("User-Agent", "INDEX_IT/1.4 (https://github.com/marusikko/INDEX_IT)").build())
         }.build()
 }
 
@@ -101,7 +105,7 @@ private val russian = Regex("[А-Яа-яЁё]")
 private val yearPattern = Regex("""\b(?:1[5-9]|20)\d{2}\b""")
 private val mediaTypes = mapOf(
     Kind.GAME to Regex("""\bvideo game\b|\bcomputer game\b|videospiel|videojuego|videogame|jogo eletrônico|jeu vidéo|ゲーム|电子游戏|電子遊戲|遊戲|видеоигр|компьютерн[а-яё]* игр|игра \d{4}|\(игра[,)]""", RegexOption.IGNORE_CASE),
-    Kind.MOVIE to Regex("""\bfilm\b|\bmovie\b|película|filme|spielfilm|映画|电影|電影|фильм|кинокартин""", RegexOption.IGNORE_CASE),
+    Kind.MOVIE to Regex("""\bfilm\b|\bmovie\b|película|filme|spielfilm|映画|电影|電影|телесериал|сериал|tv series|television series|serie de televisión|série télévisée|fernsehserie|série de televisão|ドラマ|电视剧|фильм|кинокартин""", RegexOption.IGNORE_CASE),
     Kind.BOOK to Regex("""\b(novel|book|novella)\b|novela|livro|libro|roman|livre|buch|小説|小说|小說|書籍|роман|повесть|книга""", RegexOption.IGNORE_CASE)
 )
 private val unrelated = Regex("""soundtrack|film series|video game series|franchise|filmography|disambiguation|based on the .*film|саундтрек|серия игр|серия компьютерных игр|значения\)|франшиза|фильмография|по мотивам фильма""", RegexOption.IGNORE_CASE)
@@ -153,6 +157,22 @@ object Catalog {
             if (editions == null && books == null && pages == null) error("Book catalog unavailable")
             if (lang == "ru") editions.orEmpty() + pages.orEmpty() + books.orEmpty()
             else books.orEmpty() + pages.orEmpty()
+        } else if (kind == Kind.MOVIE) {
+            val text = titleKey(title)
+            suspend fun fetchScreen(base: String, path: String, provider: String): List<CatalogItem> {
+                val url = base.toHttpUrl().newBuilder().addPathSegment(path).build()
+                return screenItems(api.work(url.toString()), provider)
+            }
+            val calls: List<suspend () -> List<CatalogItem>> = listOf(
+                { lookup() },
+                { fetchScreen("https://v3.sg.media-imdb.com/suggestion/x/", "$text.json", "IMDb") },
+                { fetchScreen("https://v3-cinemeta.strem.io/catalog/movie/top/", "search=$text.json", "Cinemeta") },
+                { fetchScreen("https://v3-cinemeta.strem.io/catalog/series/top/", "search=$text.json", "Cinemeta") }
+            )
+            val groups = calls.map { call -> async { withTimeoutOrNull(3500) { optional(call) } } }
+                .awaitAll().filterNotNull()
+            check(groups.isNotEmpty())
+            combineScreens(groups, title)
         } else lookup()
         rankResults(results, title).also { if (it.isNotEmpty()) cache.put(key, it) }
     }
@@ -203,7 +223,7 @@ object Catalog {
 
     // Additional covers are requested only inside the gallery, never while typing a new entry.
     suspend fun alternatives(query: String, hits: List<CatalogItem>): List<CatalogItem> = withContext(Dispatchers.IO) {
-        val first = hits.firstOrNull { !it.id.startsWith("litres:") } ?: return@withContext emptyList()
+        val first = hits.firstOrNull { it.id.startsWith("Q") || it.id.startsWith("/works/") } ?: return@withContext emptyList()
         optional {
             if (first.id.startsWith("/works/")) {
                 waitForBooks()

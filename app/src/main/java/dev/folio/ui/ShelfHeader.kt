@@ -58,7 +58,7 @@ internal fun PixelTotal(count: Int, height: Dp, scroll: CountScroll) {
         if (collapse >= 1f) return@Canvas
         val t = progress.value
         val text = if (t < .43f) oldDigits else newDigits
-        val unit = min(scroll.limit*.142f, size.width/(text.length*4+1))
+        val unit = min(size.height*.142f, size.width/(text.length*4+1))
         val left = center.x - (4*text.length-1)*unit*.5f
         text.forEachIndexed { col, digit ->
             digits[digit.digitToInt()].forEachIndexed { row, bits ->
@@ -69,7 +69,7 @@ internal fun PixelTotal(count: Int, height: Dp, scroll: CountScroll) {
                         val spread = max(phase.coerceIn(0f,1f), (collapse*(1.75f+seed)-.08f).coerceIn(0f,1f))
                         val side = unit * .89f * (1-spread)
                         val cx = left + (col*4+x+.5f + (seed-.5f)*4*spread)*unit
-                        val cy = scroll.limit*.5f-scroll.hidden*.76f + (row-2 + (seed-.5f)*3*spread)*unit
+                        val cy = size.height*.5f-scroll.hidden*.76f + (row-2 + (seed-.5f)*3*spread)*unit
                         drawRect(Signal, Offset(cx-side/2,cy-side/2), Size(side,side), alpha = 1-spread)
                     }
                 }
@@ -122,7 +122,11 @@ internal fun FilterButton(filter: Selection, count: Int, change: (Selection) -> 
                         Box(Modifier.fillMaxWidth().height(47.dp).clickable {
                             change(filter.copy(order = order)); open = false
                         }.padding(start = 15.dp), contentAlignment = Alignment.CenterStart) {
-                            Text(tr(order.label),style = Mono,color = if (order == filter.order) Signal else Ink)
+                            Row(Modifier.fillMaxWidth().padding(end = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val tint = if (order == filter.order) Signal else Ink
+                                Text(tr(order.label), Modifier.weight(1f), style = Mono, fontSize = 12.sp, color = tint)
+                                SortMark(order, tint)
+                            }
                         }
                     }
                 }

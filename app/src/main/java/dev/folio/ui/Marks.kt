@@ -77,7 +77,7 @@ internal fun TrashButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun CategoryMark(icon: CategoryIcon, tint: () -> Float, side: Dp = 24.dp, progress: () -> Float = { 1f }) {
+internal fun CategoryMark(icon: CategoryIcon, tint: () -> Float, side: Dp = 24.dp, accent: Boolean = false, progress: () -> Float = { 1f }) {
     Canvas(Modifier.size(side)) {
         val active = tint()
         val phase = progress()
@@ -85,7 +85,7 @@ internal fun CategoryMark(icon: CategoryIcon, tint: () -> Float, side: Dp = 24.d
         val bounce = if (icon.ordinal >= 3) 1f + wave*.14f else 1f
         val ink = lerp(Ink, Color.White, active)
         val base = lerp(Paper, TabBlack, active)
-        val red = lerp(Ink, Color(0xffff3630), active)
+        val red = lerp(Ink, Color(0xffff3630), if (accent) 1f else active)
         scale(size.width / 24f * bounce, pivot = Offset.Zero) {
             fun bar(color: Color, x: Int, y: Int, w: Int, h: Int) {
                 drawRect(color, Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
@@ -140,6 +140,15 @@ internal fun CategoryMark(icon: CategoryIcon, tint: () -> Float, side: Dp = 24.d
                         drawRect(red, Offset(left,2f), Size(spine-left,20f))
                         drawLine(base, Offset(spine,2f),Offset(spine,22f),1f)
                     }
+                }
+                CategoryIcon.PRISM -> rotate(45f, Offset(12f,12f)) {
+                    bar(ink,4,4,16,16); bar(base,8,8,8,8); bar(red,12,4,8,8)
+                }
+                CategoryIcon.STEPS -> {
+                    bar(ink,2,15,6,7); bar(ink,9,9,6,13); bar(red,16,2,6,20)
+                }
+                CategoryIcon.CROSS -> {
+                    bar(ink,2,9,20,6); bar(ink,9,2,6,20); bar(red,9,9,6,6)
                 }
                 CategoryIcon.DISC -> disc(12f)
                 CategoryIcon.STACK -> {

@@ -206,17 +206,15 @@ fun ProfilePanel(
                     }
                     ProfileAction(row, MenuIcon.LANGUAGE, tr("Language"), true) { showLanguages = true }
                 }
-                Text(tr("ZIP backups include categories, shelf order, entries, ratings, descriptions, favorites, covers and drawings."),
-                    Modifier.padding(vertical = 16.dp, horizontal = 4.dp), color = Muted,
-                    fontSize = 13.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(10.dp))
                 val glow by rememberInfiniteTransition(label = "Signature").animateFloat(
                     0f,1f,infiniteRepeatable(tween(2200), RepeatMode.Reverse),label = "Credit")
                 val signature = Mono.copy(brush = Brush.horizontalGradient(listOf(
                     lerp(Ink,Signal,glow),lerp(Signal,Ink,glow),lerp(Ink,Signal,glow))))
                 Box(Modifier.align(Alignment.CenterHorizontally).clip(Tile)
                     .clickable(role = Role.Button) { support = true }
-                    .heightIn(min = 48.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                    Text("Support INDEX_IT", style = signature)
+                    .heightIn(min = 48.dp).padding(start = 16.dp, end = 16.dp, bottom = 5.dp), contentAlignment = Alignment.BottomCenter) {
+                    Text(tr("Support author"), style = signature)
                 }
                 Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp)) {
                     Text("made by ", style = Mono, color = Muted)
