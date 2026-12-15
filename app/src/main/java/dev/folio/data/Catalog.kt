@@ -1,0 +1,271 @@
+package dev.folio.data
+
+import android.util.LruCache
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.http.GET
+import retrofit2.http.Query
+import retrofit2.http.QueryMap
+import retrofit2.http.Url
+import java.util.concurrent.TimeUnit
+
+data class CatalogItem(
+    val id: String,
+    val title: String,
+    val year: Int?,
+    val image: String?,
+    val thumb: String? = image,
+    val author: String? = null,
+    val creator: String? = null,
+    val genres: String? = null,
+    val minutes: Int? = null,
+    val platforms: List<String> = emptyList()
+) : java.io.Serializable {
+    val source get() = if (id.startsWith("/works/")) "Open Library" else "Wikipedia"
+    val summary get() = listOfNotNull(year?.toString(), author ?: creator, source).joinToString(" · ")
+}
+
+@Serializable
+private data class Books(val docs: List<Book> = emptyList())
+@Serializable
+private data class Book(
+    val key: String,
+    val title: String,
+    val first_publish_year: Int? = null,
+    val author_name: List<String>? = null,
+    val cover_i: Long? = null
+)
+@Serializable
+private data class WikiResult(val query: Pages? = null, val error: JsonObject? = null)
+@Serializable
+private data class Pages(val pages: List<Page> = emptyList())
+@Serializable
+private data class Page(
+    val title: String,
+    val index: Int = 99,
+    val thumbnail: Thumbnail? = null,
+    val description: String = "",
+    val pageprops: PageProps? = null
+)
+@Serializable
+private data class PageProps(val wikibase_item: String? = null)
+@Serializable
+private data class Thumbnail(val source: String)
+
+private interface CatalogApi {
+    @GET
+    suspend fun work(@Url endpoint: String): JsonObject
+
+    @GET("https://openlibrary.org/search.json")
+    suspend fun books(
+        @Query("title") title: String, @Query("lang") lang: String,
+        @Query("fields") fields: String = "key,title,author_name,first_publish_year,cover_i",
+        @Query("limit") limit: Int = 12
+    ): Books
+
+    @GET
+    suspend fun pages(@Url endpoint: String, @QueryMap parameters: Map<String, String>): WikiResult
+
+    @GET("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&formatversion=2")
+    suspend fun entities(
+        @Query("ids") ids: String, @Query("props") props: String,
+        @Query("languages") languages: String? = null,
+        @Query("sitefilter") site: String? = null
+    ): JsonObject
+}
+
+internal val catalogHttp by lazy {
+    OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(6, TimeUnit.SECONDS).followSslRedirects(false)
+        .addInterceptor { chain ->
+            chain.proceed(chain.request().newBuilder()
+                .header("User-Agent", "INDEX_IT/0.4 (Android; dev.folio.library)").build())
+        }.build()
+}
+
+private val russian = Regex("[А-Яа-яЁё]")
+private val yearPattern = Regex("""\b(?:1[5-9]|20)\d{2}\b""")
+private val mediaTypes = mapOf(
+    Kind.GAME to Regex("""\bvideo game\b|\bcomputer game\b|видеоигр|компьютерн[а-яё]* игр|игра \d{4}|\(игра[,)]""", RegexOption.IGNORE_CASE),
+    Kind.MOVIE to Regex("""\bfilm\b|\bmovie\b|фильм|кинокартин""", RegexOption.IGNORE_CASE),
+    Kind.BOOK to Regex("""\b(novel|book|novella)\b|роман|повесть|книга""", RegexOption.IGNORE_CASE)
+)
+private val unrelated = Regex("""soundtrack|film series|video game series|franchise|filmography|disambiguation|based on the .*film|саундтрек|серия игр|серия компьютерных игр|значения\)|франшиза|фильмография|по мотивам фильма""", RegexOption.IGNORE_CASE)
+private fun Page.toItem(kind: Kind): CatalogItem? {
+    val id = pageprops?.wikibase_item?.takeIf { it.matches(Regex("Q[0-9]+")) } ?: return null
+    val suffix = title.substringAfterLast(" (", "")
+    val hints = "($suffix $description"
+    val type = mediaTypes[kind]
+    if (type != null && (unrelated.containsMatchIn(hints) || !type.containsMatchIn(hints))) return null
+    val name = if (type?.containsMatchIn("($suffix") == true) title.substringBeforeLast(" (") else title
+    val photo = thumbnail?.source?.takeIf { it.startsWith("https://upload.wikimedia.org/") }
+    return CatalogItem(id, name, yearPattern.find(hints)?.value?.toIntOrNull(), photo)
+}
+
+object Catalog {
+    private val api by lazy {
+        val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+        Retrofit.Builder().baseUrl("https://openlibrary.org/").client(catalogHttp)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build().create(CatalogApi::class.java)
+    }
+    private val cache = LruCache<Pair<Kind, String>, List<CatalogItem>>(48)
+    private val booksGate = Mutex()
+    private var nextBookRequest = 0L
+
+    suspend fun search(kind: Kind, input: String): List<CatalogItem> = withContext(Dispatchers.IO) {
+        val title = input.trim().take(160)
+        val key = kind to title.lowercase()
+        cache.get(key)?.let { return@withContext it }
+        val lang = if (russian.containsMatchIn(title)) "ru" else "en"
+        val results = if (kind == Kind.BOOK) {
+            val books = optional { bookSearch(title, lang) }
+            if (books.isNullOrEmpty()) {
+                val other = wikipedia(kind, title, lang)
+                if (other.isEmpty() && books == null) error("Book catalog unavailable")
+                other
+            } else books
+        } else wikipedia(kind, title, lang)
+        results.distinctBy { it.id }.take(12).also { if (it.isNotEmpty()) cache.put(key, it) }
+    }
+
+    private suspend fun waitForBooks() {
+        booksGate.withLock {
+            delay((nextBookRequest - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            nextBookRequest = android.os.SystemClock.elapsedRealtime() + 1050
+        }
+    }
+
+    private suspend fun bookSearch(title: String, lang: String): List<CatalogItem> {
+        waitForBooks()
+        return api.books(title, lang).docs.filter { it.key.matches(Regex("/works/OL[0-9]+W")) }.map {
+            val cover = it.cover_i?.takeIf { c -> c > 0 }?.let { id -> "https://covers.openlibrary.org/b/id/$id" }
+            CatalogItem(it.key, it.title, it.first_publish_year?.takeIf { y -> y in 1..9999 },
+                cover?.let { url -> "$url-L.jpg?default=false" },
+                cover?.let { url -> "$url-S.jpg?default=false" },
+                author = it.author_name?.take(3)?.joinToString()?.take(1024))
+        }
+    }
+
+    private suspend fun wikipedia(kind: Kind, title: String, lang: String): List<CatalogItem> {
+        val base = mapOf("action" to "query", "format" to "json", "formatversion" to "2",
+            "prop" to "pageimages|description|pageprops", "ppprop" to "wikibase_item",
+            "pilicense" to "any", "pithumbsize" to "500")
+        suspend fun fetch(query: Map<String,String>): List<CatalogItem> {
+            val r = api.pages("https://$lang.wikipedia.org/w/api.php", base + query)
+            check(r.error == null)
+            return r.query?.pages.orEmpty().sortedBy { it.index }.mapNotNull { it.toItem(kind) }
+        }
+        val hits = fetch(mapOf("generator" to "prefixsearch", "gpssearch" to title, "gpslimit" to "40"))
+        if (hits.isNotEmpty() || title.length < 3) return hits
+        val token = when (kind) {
+            Kind.GAME -> if (lang == "ru") "игра" else "video game"
+            Kind.MOVIE -> if (lang == "ru") "фильм" else "film"
+            Kind.BOOK -> if (lang == "ru") "книга" else "book"
+            Kind.CUSTOM -> ""
+        }
+        val plain = title.replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim()
+        if (plain.length < 3) return emptyList()
+        return fetch(mapOf("generator" to "search", "gsrsearch" to "intitle:\"$plain\" $token", "gsrlimit" to "15"))
+    }
+
+    // Additional covers are requested only inside the gallery, never while typing a new entry.
+    suspend fun alternatives(query: String, hits: List<CatalogItem>): List<CatalogItem> = withContext(Dispatchers.IO) {
+        val first = hits.firstOrNull() ?: return@withContext emptyList()
+        optional {
+            if (first.id.startsWith("/works/")) {
+                waitForBooks()
+                val work = api.work("${first.id}.json")
+                work["covers"]?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.longOrNull }
+                    .filter { it > 0 }.distinct().take(8).map {
+                        first.copy(image = "https://covers.openlibrary.org/b/id/$it-L.jpg?default=false")
+                    }
+            } else {
+                val lang = if (russian.containsMatchIn(query)) "en" else "ru"
+                val site = lang + "wiki"
+                val ids = hits.take(6).joinToString("|") { it.id }
+                val entities = api.entities(ids, "sitelinks", site = site)["entities"]?.jsonObject
+                val titles = entities?.values.orEmpty().mapNotNull {
+                    val links = it.jsonObject["sitelinks"] as? JsonObject
+                    links?.get(site)?.jsonObject?.get("title")?.jsonPrimitive?.content
+                }
+                if (titles.isEmpty()) return@optional emptyList()
+                val pages = api.pages("https://$lang.wikipedia.org/w/api.php",
+                    mapOf("action" to "query", "format" to "json", "formatversion" to "2",
+                        "prop" to "pageimages|pageprops", "ppprop" to "wikibase_item",
+                        "pilicense" to "any", "pithumbsize" to "500", "titles" to titles.joinToString("|")))
+                pages.query?.pages.orEmpty().mapNotNull { page ->
+                    val item = hits.find { it.id == page.pageprops?.wikibase_item } ?: return@mapNotNull null
+                    val src = page.thumbnail?.source?.takeIf { it.startsWith("https://upload.wikimedia.org/") }
+                        ?: return@mapNotNull null
+                    item.copy(title = page.title.substringBeforeLast(" ("), image = src)
+                }
+            }
+        }.orEmpty()
+    }
+
+    private suspend fun <T> optional(action: suspend () -> T): T? = try {
+        action()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) { null }
+
+    // Enrich only the selected item. A partial response must not prevent manual entry.
+    suspend fun metadata(kind: Kind, hit: CatalogItem): CatalogItem = withContext(Dispatchers.IO) {
+        if (!hit.id.startsWith("Q")) return@withContext hit
+        val lang = if (russian.containsMatchIn(hit.title)) "ru" else "en"
+        val claims = optional {
+            api.entities(hit.id, "claims")["entities"]?.jsonObject?.get(hit.id)
+                ?.jsonObject?.get("claims")?.jsonObject
+        } ?: return@withContext hit
+        fun values(property: String) = claims[property]?.jsonArray.orEmpty().mapNotNull { statement ->
+            if (statement.jsonObject["rank"]?.jsonPrimitive?.content == "deprecated") null
+            else statement.jsonObject["mainsnak"]?.jsonObject?.get("datavalue")
+                ?.jsonObject?.get("value") as? JsonObject
+        }
+        fun ids(property: String) = values(property).mapNotNull { it["id"]?.jsonPrimitive?.content }.distinct()
+        val year = values("P577").mapNotNull { it["time"]?.jsonPrimitive?.content?.removePrefix("+")
+            ?.substringBefore("-")?.toIntOrNull()?.takeIf { y -> y in 1..9999 } }.minOrNull()
+        val duration = values("P2047").firstNotNullOfOrNull {
+            val amount = it["amount"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: return@firstNotNullOfOrNull null
+            when (it["unit"]?.jsonPrimitive?.content?.substringAfterLast('/')) {
+                "Q7727" -> amount.toInt()
+                "Q11574" -> (amount / 60).toInt()
+                "Q25235" -> (amount * 60).toInt()
+                else -> null
+            }?.takeIf { m -> m in 1..999999 }
+        }
+        val authors = ids(when (kind) {
+            Kind.GAME -> "P178"
+            Kind.MOVIE -> "P57"
+            Kind.BOOK -> "P50"
+            Kind.CUSTOM -> "P170"
+        }).take(3)
+        val genres = ids("P136").take(3)
+        val systems = if (kind == Kind.GAME) ids("P400").take(14) else emptyList()
+        val all = (authors + genres + systems).distinct()
+        val entities = if (all.isEmpty()) null else optional {
+            api.entities(all.joinToString("|"), "labels", "en|ru|mul")["entities"]?.jsonObject
+        }
+        fun names(ids: List<String>) = ids.mapNotNull { id ->
+            val labels = entities?.get(id)?.jsonObject?.get("labels") as? JsonObject
+            // Platform and studio names often have just a multilingual ("mul") label.
+            (labels?.get(lang) ?: labels?.get("mul") ?: labels?.get("en") ?: labels?.get("ru"))
+                ?.jsonObject?.get("value")?.jsonPrimitive?.content
+        }.distinct()
+        val by = names(authors).joinToString().take(1024).ifBlank { null }
+        hit.copy(year = hit.year ?: year, minutes = duration.takeIf { kind == Kind.MOVIE },
+            author = if (kind == Kind.BOOK) by else null, creator = by.takeIf { kind != Kind.BOOK },
+            genres = names(genres).joinToString().take(1024).ifBlank { null }, platforms = names(systems).map { it.platformName() }.distinct())
+    }
+}

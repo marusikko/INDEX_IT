@@ -1,0 +1,266 @@
+package dev.folio.ui
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.unit.*
+import dev.folio.data.*
+
+import android.content.Context
+import android.net.Uri
+import android.view.HapticFeedbackConstants
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.*
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.gestures.*
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextOverflow
+import java.time.LocalDate
+
+val LocalTicksEnabled = compositionLocalOf { true }
+
+@Composable
+fun rememberTick(): () -> Unit {
+    val view = LocalView.current
+    val enabled by rememberUpdatedState(LocalTicksEnabled.current)
+    return remember(view) {
+        { if (enabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+          Unit }
+    }
+}
+
+@Composable
+fun ProfilePanel(
+    visible: Boolean, dismiss: () -> Unit, count: Int, haptics: Boolean,
+    theme: Appearance, chooseTheme: (Appearance) -> Unit,
+    setHaptics: (Boolean) -> Unit, busy: Boolean, export: (Uri) -> Unit, restore: (Uri) -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
+    var name by remember { mutableStateOf(prefs.getString("name", null) ?: "My library") }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var pending by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val save = rememberLauncherForActivityResult(CreateDocument("application/zip")) { it?.let(export) }
+    val pick = rememberLauncherForActivityResult(OpenDocument()) { pending = it }
+    BackHandler(visible) { dismiss() }
+    AnimatedVisibility(visible, enter = fadeIn(tween(180)), exit = fadeOut(tween(220))) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .42f))
+            .clickable(remember { MutableInteractionSource() }, indication = null,
+                onClickLabel = "Close profile", onClick = dismiss))
+    }
+    AnimatedVisibility(visible, enter = slideInVertically(tween(320)) { -it },
+        exit = slideOutVertically(tween(240)) { -it }) {
+        val density = LocalDensity.current
+        val threshold = with(density) { 78.dp.toPx() }
+        val scroll = rememberScrollState()
+        var travel by remember { mutableFloatStateOf(0f) }
+        var height by remember { mutableIntStateOf(1) }
+        val scope = rememberCoroutineScope()
+        var returning by remember { mutableStateOf<Job?>(null) }
+        val drag = rememberDraggableState { delta ->
+            travel = (travel + delta).coerceIn(-height.toFloat(),threshold * 4)
+        }
+        val gesture = Modifier.draggable(drag, Orientation.Vertical,
+            onDragStarted = { returning?.cancel() },
+            onDragStopped = { velocity ->
+                val close = travel < -threshold || (travel < -threshold*.3f && velocity < -threshold*9)
+                val rebound = travel > threshold*1.65f
+                if (close) dismiss()
+                else returning = scope.launch {
+                    var released = false
+                    animate(travel, 0f, animationSpec = spring(dampingRatio = .64f, stiffness = 370f)) { value,_ ->
+                        travel = value
+                        if (rebound && !released && value < threshold*.1f) {
+                            released = true
+                            dismiss()
+                        }
+                    }
+                }
+            })
+        Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                .onSizeChanged { height = it.height }
+                .graphicsLayer {
+                    translationY = travel.coerceAtMost(0f)
+                    transformOrigin = TransformOrigin(.5f,0f)
+                    val pull = travel.coerceAtLeast(0f)
+                    scaleY = 1 + pull / (1 + pull / threshold) / height
+                }
+                .then(gesture)
+                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                .background(Paper).semantics { paneTitle = "Profile and settings" }
+                .pointerInput(Unit) { detectTapGestures { } }
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 22.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("PROFILE", Modifier.weight(1f), color = Signal, style = Mono, letterSpacing = 3.sp)
+                    Tool(Symbol.CLOSE, "Close profile", action = dismiss)
+                }
+                Row(Modifier.fillMaxWidth().clip(Tile).clickable(onClickLabel = "Edit profile name") {
+                    editing = true
+                }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(62.dp).background(Ink, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(name.take(1).uppercase(), color = Sheet, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.align(Alignment.BottomEnd).size(16.dp).background(Signal, CircleShape)
+                            .border(2.dp, Paper, CircleShape))
+                    }
+                    Column(Modifier.padding(horizontal = 16.dp).weight(1f)) {
+                        Text(name, fontSize = 25.sp, fontWeight = FontWeight.Medium,
+                            letterSpacing = (-.7).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("$count " + if (count == 1) "entry · On device" else "entries · On device",
+                            color = Muted, fontSize = 14.sp)
+                    }
+                    ProfileIcon(MenuIcon.EDIT)
+                }
+                Spacer(Modifier.height(18.dp))
+                Column(Modifier.clip(RoundedCornerShape(22.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val row = Modifier.fillMaxWidth().background(Sheet)
+                    Row(row.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Appearance.entries.forEach { option ->
+                            val active = option == theme
+                            Box(Modifier.weight(1f).height(46.dp).clip(Tile)
+                                .background(if (active) Ink else Paper)
+                                .clickable { chooseTheme(option) }, contentAlignment = Alignment.Center) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    val tint = if (active) Sheet else Ink
+                                    Canvas(Modifier.size(15.dp)) {
+                                        val r = size.width/2
+                                        when (option) {
+                                            Appearance.Day -> {
+                                                drawCircle(tint,r*.48f)
+                                                repeat(8) { rotate(it*45f) {
+                                                    drawLine(tint,Offset(r,0f),Offset(r,r*.29f),1.4.dp.toPx())
+                                                } }
+                                            }
+                                            Appearance.System -> {
+                                                drawCircle(tint,r*.88f,style=Stroke(1.3.dp.toPx()))
+                                                drawArc(tint,90f,180f,true)
+                                            }
+                                            Appearance.Dark -> {
+                                                drawCircle(tint,r*.94f)
+                                                drawCircle(if (active) Ink else Paper,r*.8f,Offset(r*1.5f,r*.6f))
+                                            }
+                                        }
+                                    }
+                                    Text(option.name, color = tint, style = Mono, fontSize = 11.sp,maxLines=1)
+                                }
+                            }
+                        }
+                    }
+                    Row(row.toggleable(haptics, role = Role.Switch, onValueChange = setHaptics)
+                        .padding(horizontal = 16.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ProfileIcon(MenuIcon.TICKS)
+                        Text("Haptic feedback", Modifier.padding(horizontal = 12.dp).weight(1f),
+                            fontWeight = FontWeight.Medium)
+                        Switch(haptics, onCheckedChange = null)
+                    }
+                    ProfileAction(row, MenuIcon.EXPORT, "Export library", !busy) {
+                        save.launch("Library-${LocalDate.now()}.zip")
+                    }
+                    ProfileAction(row, MenuIcon.IMPORT, "Import library", !busy) {
+                        pick.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                    }
+                }
+                Text("ZIP backups include categories, shelf order, entries, ratings, descriptions, favorites, covers and drawings.",
+                    Modifier.padding(vertical = 16.dp, horizontal = 4.dp), color = Muted,
+                    fontSize = 13.sp, lineHeight = 18.sp)
+                val glow by rememberInfiniteTransition(label = "Signature").animateFloat(
+                    0f,1f,infiniteRepeatable(tween(2200), RepeatMode.Reverse),label = "Credit")
+                Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp)) {
+                    Text("made by ", style = Mono, color = Muted)
+                    Text("marusikko",style = Mono.copy(brush = Brush.horizontalGradient(listOf(
+                        lerp(Ink,Signal,glow),lerp(Signal,Ink,glow),lerp(Ink,Signal,glow)))))
+                }
+                Spacer(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 14.dp)
+                    .size(42.dp, 4.dp).background(Color(0xffc4c4c6), CircleShape))
+            }
+        }
+    }
+    if (editing) {
+        var draft by rememberSaveable { mutableStateOf(name) }
+        AlertDialog(onDismissRequest = { editing = false }, containerColor = Sheet,
+            title = { Text("Profile name") },
+            text = { OutlinedTextField(draft, { draft = it.take(40) }, singleLine = true, shape = Tile) },
+            confirmButton = { Button(enabled = draft.isNotBlank(), shape = Tile, onClick = {
+                name = draft.trim()
+                prefs.edit().putString("name", name).apply()
+                editing = false
+            }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel", color = Ink) } })
+    }
+    pending?.let { uri ->
+        AlertDialog(onDismissRequest = { pending = null }, containerColor = Sheet,
+            title = { Text("Import library?") },
+            text = { Text("Matching entries and covers will be replaced by the versions in this backup. Other entries will stay in your library.") },
+            confirmButton = { Button(enabled = !busy, shape = Tile, onClick = {
+                pending = null
+                restore(uri)
+            }) { Text("Import") } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel", color = Ink) } })
+    }
+}
+
+private enum class MenuIcon { EDIT, TICKS, EXPORT, IMPORT }
+
+@Composable
+private fun ProfileAction(modifier: Modifier, icon: MenuIcon, label: String, enabled: Boolean, action: () -> Unit) {
+    Row(modifier.clickable(enabled = enabled, role = Role.Button, onClick = action)
+        .heightIn(min = 60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        ProfileIcon(icon)
+        Text(label, Modifier.padding(start = 12.dp), fontWeight = FontWeight.Medium, color = if (enabled) Ink else Muted)
+    }
+}
+
+@Composable
+private fun ProfileIcon(icon: MenuIcon) {
+    Canvas(Modifier.size(22.dp)) {
+        val d = size.width / 22
+        fun line(x: Int, y: Int, x2: Int, y2: Int) =
+            drawLine(Ink, Offset(x*d,y*d), Offset(x2*d,y2*d), 2*d, StrokeCap.Square)
+        when (icon) {
+            MenuIcon.EDIT -> {
+                line(5,15,16,4)
+                line(7,17,18,6)
+                line(4,18,6,18)
+            }
+            MenuIcon.TICKS -> {
+                line(2,9,2,13)
+                line(6,6,6,16)
+                line(11,3,11,19)
+                line(16,6,16,16)
+                line(20,9,20,13)
+            }
+            else -> {
+                val y = if (icon == MenuIcon.EXPORT) 3 else 14
+                val step = if (icon == MenuIcon.EXPORT) 5 else -5
+                line(11,3,11,14)
+                line(6,y+step,11,y)
+                line(16,y+step,11,y)
+                line(3,16,3,19)
+                line(3,19,19,19)
+                line(19,19,19,16)
+            }
+        }
+    }
+}

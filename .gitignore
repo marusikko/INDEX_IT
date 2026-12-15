@@ -1,0 +1,18 @@
+.gradle/
+.kotlin/
+.idea/
+local.properties
+build/
+*.iml
+refs.png
+*.log
+/*.png
+/Inspiration screenshotes/
+*.apk
+*.aab
+*.jks
+*.keystore
+.env*
+/captures/
+.externalNativeBuild/
+.cxx/
