@@ -1,6 +1,5 @@
 package dev.folio.ui
 
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -38,10 +37,7 @@ internal fun CategoryCaption(category: Category, height: Dp, scroll: CountScroll
             }) { Text(tr("Save")) } },
             dismissButton = { TextButton(onClick = { dialog = false }) { Text(tr("Cancel")) } })
     }
-    val glow by rememberInfiniteTransition(label = "Title").animateFloat(0f,1f,
-        infiniteRepeatable(tween(2200),RepeatMode.Reverse),label = "Pulse")
-    val signature = Mono.copy(fontSize = 13.sp, brush = Brush.horizontalGradient(listOf(
-        lerp(Ink,Signal,glow),lerp(Signal,Ink,glow),lerp(Ink,Signal,glow))))
+    val signature = Mono.copy(fontSize = 13.sp, color = Signal)
     Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.BottomCenter) {
         Row(Modifier.offset { IntOffset(0,(-scroll.hidden*.76f).roundToInt()) }
             .drawWithContent {
@@ -73,7 +69,6 @@ internal fun CategoryCaption(category: Category, height: Dp, scroll: CountScroll
 
 @Composable
 internal fun SortMark(order: Order, color: Color) {
-    if (order == Order.SCORE) return
     Canvas(Modifier.size(19.dp)) {
         scale(size.width/20f, pivot = Offset.Zero) {
             fun line(a:Int,b:Int,c:Int,d:Int) = drawLine(color,Offset(a.toFloat(),b.toFloat()),
@@ -81,11 +76,17 @@ internal fun SortMark(order: Order, color: Color) {
             if (order == Order.NAME) {
                 line(1,9,4,2); line(4,2,7,9); line(2,7,6,7)
                 line(1,12,7,12); line(7,12,1,19); line(1,19,7,19)
-                line(14,3,14,17); line(10,13,14,17); line(18,13,14,17)
+            } else if (order == Order.SCORE) {
+                line(1,3,3,1); line(3,1,3,8)
+                line(6,1,9,1); line(9,1,9,8); line(9,8,6,8); line(6,8,6,1)
+                line(3,14,5,12); line(5,12,5,19); line(3,19,7,19)
             } else {
                 line(6,12,6,4); line(10,10,10,2); line(14,10,14,4); line(18,12,18,7)
                 line(6,12,2,9); line(2,9,2,12); line(2,12,8,18)
                 line(8,18,15,18); line(15,18,18,12)
+            }
+            if (order != Order.SHELF) {
+                line(15,3,15,17); line(11,13,15,17); line(19,13,15,17)
             }
         }
     }

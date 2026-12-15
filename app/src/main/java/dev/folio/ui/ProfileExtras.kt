@@ -39,6 +39,14 @@ internal class AvatarModel(app: Application) : AndroidViewModel(app) {
     var saving by mutableStateOf(false)
         private set
 
+    fun reset() {
+        if (saving) return
+        val old = photo ?: return
+        prefs.edit().remove("avatar").apply()
+        photo = null
+        viewModelScope.launch(Dispatchers.IO) { old.delete() }
+    }
+
     fun choose(uri: Uri) {
         if (saving) return
         saving = true
@@ -76,8 +84,8 @@ internal fun Avatar(modifier: Modifier, fallback: @Composable () -> Unit) {
     val angle = rememberInfiniteTransition(label = "Avatar").animateFloat(0f,360f,
         infiniteRepeatable(tween(12500, easing = LinearEasing)),label = "Ring")
     Box(modifier.clip(CircleShape).drawWithCache {
-        val stroke = 1.5.dp.toPx()
-        val brush = Brush.sweepGradient(listOf(Signal, Signal.copy(.15f), Ink.copy(.35f), Signal.copy(.18f), Signal))
+        val stroke = 3.dp.toPx()
+        val brush = Brush.sweepGradient(listOf(Signal, Signal.copy(.8f), Ink.copy(.65f), Signal.copy(.45f), Signal))
         onDrawWithContent {
             drawContent()
             rotate(angle.value) { drawCircle(brush, size.minDimension/2 - stroke/2, style = Stroke(stroke)) }

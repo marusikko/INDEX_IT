@@ -191,7 +191,7 @@ internal fun Ribbon(label: String, active: Boolean, modifier: Modifier = Modifie
     val progress = animateFloatAsState(if (active) 1f else 0f, tween(175), label = "Bookmark")
     val windowHeight = androidx.compose.ui.platform.LocalView.current.height
     var top by remember { mutableFloatStateOf(0f) }
-    Canvas(modifier.size(48.dp).then(if (header) Modifier.onGloballyPositioned {
+    Canvas(modifier.then(if (header) Modifier.fillMaxSize() else Modifier.size(48.dp)).then(if (header) Modifier.onGloballyPositioned {
         top = it.positionInWindow().y
     } else Modifier).semantics {
         contentDescription = label
@@ -208,7 +208,7 @@ internal fun Ribbon(label: String, active: Boolean, modifier: Modifier = Modifie
         val x = if (header) center.x else size.width - 18*d
         val half = if (header) 8.5f*d else 8*d
         val y = if (header) windowHeight - top + d else -4*d
-        val bottom = if (header) (14 - 7*progress.value - 8*pull.value)*d else (21 + 7*progress.value + 8*pull.value)*d
+        val bottom = if (header) center.y - (10 + 7*progress.value + 8*pull.value)*d else (21 + 7*progress.value + 8*pull.value)*d
         val shape = Path().apply {
             moveTo(x-half,y); lineTo(x+half,y); lineTo(x+half,bottom)
             lineTo(x,bottom + half * (if (header) .62f else -.62f)); lineTo(x-half,bottom); close()

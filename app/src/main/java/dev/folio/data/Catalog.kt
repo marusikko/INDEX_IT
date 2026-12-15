@@ -97,7 +97,7 @@ internal val catalogHttp by lazy {
         .connectTimeout(6, TimeUnit.SECONDS).followSslRedirects(false)
         .addInterceptor { chain ->
             chain.proceed(chain.request().newBuilder()
-                .header("User-Agent", "INDEX_IT/1.4 (https://github.com/marusikko/INDEX_IT)").build())
+                .header("User-Agent", "INDEX_IT/1.5 (https://github.com/marusikko/INDEX_IT)").build())
         }.build()
 }
 

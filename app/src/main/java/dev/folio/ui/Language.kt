@@ -12,6 +12,8 @@ private fun labels(ru: String, es: String, de: String, fr: String, pt: String, j
     mapOf("ru" to ru, "es" to es, "de" to de, "fr" to fr, "pt" to pt, "ja" to ja, "zh" to zh)
 
 private val translations = mapOf(
+    "Remove profile photo?" to labels("Удалить фото профиля?", "¿Eliminar foto de perfil?", "Profilbild entfernen?", "Supprimer la photo de profil ?", "Remover foto de perfil?", "プロフィール画像を削除しますか？", "删除头像？"),
+    "The default avatar will be restored." to labels("Вместо фотографии снова появится стандартная аватарка.", "Se restaurará el avatar predeterminado.", "Das Standardbild wird wiederhergestellt.", "L’avatar par défaut sera rétabli.", "O avatar padrão será restaurado.", "標準のアバターに戻ります。", "将恢复默认头像。"),
     "Choose profile photo" to labels("Выбрать фото профиля","Elegir foto de perfil","Profilbild wählen","Choisir une photo","Escolher foto de perfil","プロフィール画像を選択","选择头像"),
     "For users in Russia" to labels("Для пользователей из России","Para usuarios de Rusia","Für Nutzer in Russland","Pour les utilisateurs en Russie","Para usuários na Rússia","ロシアのユーザー向け","适用于俄罗斯用户"),
     "For everyone" to labels("Для всех пользователей","Para todos","Für alle","Pour tout le monde","Para todos","すべてのユーザー向け","适用于所有用户"),
@@ -71,7 +73,7 @@ private val translations = mapOf(
     "Dropped" to labels("Брошено", "Abandonado", "Abgebrochen", "Abandonné", "Abandonado", "中止", "已放弃"),
     "Shelf order" to labels("Свой порядок", "Personalizado", "Eigene Folge", "Ordre perso", "Personalizada", "カスタム順", "自定义排序"),
     "Title A–Z" to labels("По названию", "Título A–Z", "Titel A–Z", "Titre A–Z", "Título A–Z", "タイトル順", "标题排序"),
-    "Rating ↓" to labels("Оценка ↓", "Nota ↓", "Bewertung ↓", "Note ↓", "Nota ↓", "評価 ↓", "评分 ↓"),
+    "Rating" to labels("Оценка", "Nota", "Bewertung", "Note", "Nota", "評価", "评分"),
     "Search by title" to labels("Поиск по названию", "Buscar por título", "Titelsuche", "Chercher par titre", "Buscar por título", "タイトルで検索", "按标题搜索"),
     "Clear search" to labels("Очистить поиск", "Borrar búsqueda", "Suche löschen", "Effacer la recherche", "Limpar busca", "検索をクリア", "清空搜索"),
     "No matches" to labels("Ничего не найдено", "Sin resultados", "Keine Treffer", "Aucun résultat", "Nenhum resultado", "該当なし", "没有匹配项"),

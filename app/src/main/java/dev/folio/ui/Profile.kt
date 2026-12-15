@@ -50,6 +50,7 @@ fun rememberTick(): () -> Unit {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ProfilePanel(
     visible: Boolean, dismiss: () -> Unit, count: Int, haptics: Boolean,
@@ -60,6 +61,18 @@ fun ProfilePanel(
     val prefs = remember { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
     var name by remember { mutableStateOf(prefs.getString("name", null) ?: "My library") }
     val pickPhoto = rememberPhotoPicker()
+    val avatar = avatarModel()
+    var confirmRemoval by rememberSaveable { mutableStateOf(false) }
+    if (confirmRemoval && visible && avatar.photo != null) {
+        AlertDialog(onDismissRequest = { confirmRemoval = false }, containerColor = Sheet,
+            title = { Text(tr("Remove profile photo?")) },
+            text = { Text(tr("The default avatar will be restored.")) },
+            confirmButton = { TextButton(onClick = {
+                confirmRemoval = false
+                avatar.reset()
+            }) { Text(tr("Delete"), color = Signal) } },
+            dismissButton = { TextButton(onClick = { confirmRemoval = false }) { Text(tr("Cancel")) } })
+    }
     var support by rememberSaveable { mutableStateOf(false) }
     if (support) SupportDialog { support = false }
     val google = rememberGoogleSync(sync)
@@ -140,12 +153,15 @@ fun ProfilePanel(
                 Row(Modifier.fillMaxWidth().clip(Tile).clickable(onClickLabel = tr("Edit profile name")) {
                     editing = true
                 }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(62.dp).clickable(role = Role.Button, onClickLabel = tr("Choose profile photo"), onClick = pickPhoto)) {
+                    Box(Modifier.size(62.dp).clip(CircleShape).combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() }, indication = null,
+                        enabled = !avatar.saving, role = Role.Button,
+                        onLongClickLabel = tr("Remove profile photo?"),
+                        onLongClick = if (avatar.photo != null) ({ confirmRemoval = true }) else null,
+                        onClickLabel = tr("Choose profile photo"), onClick = pickPhoto)) {
                         Avatar(Modifier.fillMaxSize().background(Ink, CircleShape)) {
                             Text((if (prefs.contains("name")) name else tr(name)).take(1).uppercase(), color = Sheet, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         }
-                        Spacer(Modifier.align(Alignment.BottomEnd).size(16.dp).background(Signal, CircleShape)
-                            .border(2.dp, Paper, CircleShape))
                     }
                     Column(Modifier.padding(horizontal = 16.dp).weight(1f)) {
                         Text(if (prefs.contains("name")) name else tr(name), fontSize = 25.sp, fontWeight = FontWeight.Medium,
@@ -206,14 +222,13 @@ fun ProfilePanel(
                     }
                     ProfileAction(row, MenuIcon.LANGUAGE, tr("Language"), true) { showLanguages = true }
                 }
-                Spacer(Modifier.height(10.dp))
                 val glow by rememberInfiniteTransition(label = "Signature").animateFloat(
                     0f,1f,infiniteRepeatable(tween(2200), RepeatMode.Reverse),label = "Credit")
                 val signature = Mono.copy(brush = Brush.horizontalGradient(listOf(
                     lerp(Ink,Signal,glow),lerp(Signal,Ink,glow),lerp(Ink,Signal,glow))))
                 Box(Modifier.align(Alignment.CenterHorizontally).clip(Tile)
                     .clickable(role = Role.Button) { support = true }
-                    .heightIn(min = 48.dp).padding(start = 16.dp, end = 16.dp, bottom = 5.dp), contentAlignment = Alignment.BottomCenter) {
+                    .heightIn(min = 40.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                     Text(tr("Support author"), style = signature)
                 }
                 Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp)) {

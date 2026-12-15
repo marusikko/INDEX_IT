@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-enum class Order(val label: String) { SHELF("Shelf order"), NAME("Title A–Z"), SCORE("Rating ↓") }
+enum class Order(val label: String) { SHELF("Shelf order"), NAME("Title A–Z"), SCORE("Rating") }
 data class Selection(
     val categoryId: String = Kind.GAME.name,
     val query: String = "",
