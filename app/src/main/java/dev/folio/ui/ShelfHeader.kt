@@ -50,11 +50,14 @@ internal fun PixelTotal(count: Int, height: Dp, scroll: CountScroll) {
             progress.animateTo(1f, tween(470, easing = LinearEasing))
         }
     }
-    val collapse = scroll.hidden / scroll.limit
-    Canvas(Modifier.fillMaxWidth().height(height * (1-collapse)).clip(androidx.compose.ui.graphics.RectangleShape)
+    val oldDigits = remember(before) { before.toString().padStart(2,'0') }
+    val newDigits = remember(after) { after.toString().padStart(2,'0') }
+    Canvas(Modifier.fillMaxWidth().height(height).clip(androidx.compose.ui.graphics.RectangleShape)
         .semantics { contentDescription = "$count entries" }) {
+        val collapse = scroll.hidden / scroll.limit
+        if (collapse >= 1f) return@Canvas
         val t = progress.value
-        val text = (if (t < .43f) before else after).toString().padStart(2,'0')
+        val text = if (t < .43f) oldDigits else newDigits
         val unit = min(scroll.limit*.142f, size.width/(text.length*4+1))
         val left = center.x - (4*text.length-1)*unit*.5f
         text.forEachIndexed { col, digit ->

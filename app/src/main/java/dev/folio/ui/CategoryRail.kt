@@ -53,7 +53,7 @@ internal fun CategoryRail(
                     indication = null, role = Role.Tab,
                     onLongClick = if (setIcon != null && i == 3) ({ tick(); picker = true }) else null,
                     onClick = { if (!chosen) onSelect(item) }), contentAlignment = Alignment.Center) {
-                    CategoryMark(item.icon,active,26.dp,motion.value)
+                    CategoryMark(item.icon, { active }, 26.dp) { motion.value }
                     if (i == 3 && setIcon != null) {
                         DropdownMenu(picker, { picker = false }, shape = Tile, containerColor = Sheet) {
                             CategoryIcon.entries.chunked(4).forEach { group ->
@@ -64,7 +64,7 @@ internal fun CategoryRail(
                                             .semantics { contentDescription = icon.label }
                                             .clickable { tick(); picker = false; setIcon(icon) },
                                             contentAlignment = Alignment.Center) {
-                                            CategoryMark(icon, if (icon == item.icon) 1f else 0f)
+                                            CategoryMark(icon, { if (icon == item.icon) 1f else 0f })
                                         }
                                     }
                                 }

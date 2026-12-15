@@ -7,6 +7,7 @@ import dev.folio.LibraryApp
 import dev.folio.data.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -26,22 +27,12 @@ data class Shelf(
     val selection: Selection,
     val all: List<Entry>,
     val categories: List<Category> = Category.defaults,
-    val ready: Boolean = false
+    val ready: Boolean = false,
+    val pages: Map<String, List<Entry>> = emptyMap()
 ) {
     val selectedIndex = categories.indexOfFirst { it.id == selection.categoryId }.coerceAtLeast(0)
 
-    fun itemsFor(categoryId: String): List<Entry> {
-        val query = selection.query.trim()
-        val matches = all.filter {
-            (selection.status == null || it.stage == selection.status) && it.categoryId == categoryId && (!selection.favorites || it.favorite) &&
-                it.title.contains(query, ignoreCase = true)
-        }
-        return when (selection.order) {
-            Order.SHELF -> matches
-            Order.NAME -> matches.sortedBy { it.title.lowercase() }
-            Order.SCORE -> matches.sortedByDescending { it.rating }
-        }
-    }
+    fun itemsFor(categoryId: String) = pages[categoryId].orEmpty()
 }
 
 sealed interface Effect {
@@ -67,12 +58,31 @@ class LibraryViewModel(app: Application, private val saved: SavedStateHandle) : 
     val busy = pending.asStateFlow()
     private val writes = Mutex()
 
-    val state = combine(repository.entries, repository.categories, selection) { entries, tabs, filter ->
+    // Page changes reuse the same lists and counts. Only data and filters rebuild the index.
+    private val filters = selection.map { it.copy(categoryId = "") }.distinctUntilChanged()
+    private val indexed = combine(repository.entries, repository.categories, filters) { entries, tabs, filter ->
         val custom = tabs.first { it.kind == Kind.CUSTOM }
         val fixed = Category.defaults + custom.copy(label = "Custom")
-        fun fixedId(id: String) = if (id.startsWith("user/")) custom.id else id
-        val current = filter.copy(categoryId = fixedId(filter.categoryId))
-        Shelf(current, entries.map { if (it.kind == Kind.CUSTOM) it.copy(categoryId = custom.id) else it }, fixed, ready = true)
+        val all = entries.map {
+            if (it.kind == Kind.CUSTOM && it.categoryId != custom.id) it.copy(categoryId = custom.id) else it
+        }
+        val query = filter.query.trim()
+        val pages = all.asSequence().filter {
+            (filter.status == null || it.stage == filter.status) && (!filter.favorites || it.favorite) &&
+                (query.isEmpty() || it.title.contains(query, ignoreCase = true))
+        }.groupBy { it.categoryId }.mapValues { (_, matches) ->
+            when (filter.order) {
+                Order.SHELF -> matches
+                Order.NAME -> matches.sortedBy { it.title.lowercase() }
+                Order.SCORE -> matches.sortedByDescending { it.rating }
+            }
+        }
+        Shelf(filter, all, fixed, ready = true, pages = pages)
+    }.flowOn(Dispatchers.Default)
+
+    val state = combine(indexed, selection) { shelf, selected ->
+        val id = if (selected.categoryId.startsWith("user/")) shelf.categories.last().id else selected.categoryId
+        shelf.copy(selection = selected.copy(categoryId = id))
     }.catch {
         events.send(Effect.Message("Could not open the library"))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Shelf(selection.value, emptyList()))

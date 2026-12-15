@@ -207,14 +207,15 @@ internal fun ShelfGrid(
             verticalArrangement = Arrangement.spacedBy(if (listMode) 0.dp else if (compact) 12.dp else 18.dp),
             contentPadding = PaddingValues(top = 9.dp, bottom = 36.dp)
         ) {
-            itemsIndexed(visible, key = { _, entry -> entry.id }) { index, entry ->
+            itemsIndexed(visible, key = { _, entry -> entry.id }, contentType = { _, _ -> listMode }) { index, entry ->
                 val held = drag.active == entry.id
                 val released = landing?.takeIf { it.id == entry.id }
                 val lifted = held || released != null
                 val moves = if (lifted) Modifier.zIndex(1f)
-                    else Modifier.animateItem(placementSpec = spring(dampingRatio = .92f, stiffness = 510f))
+                    else if (editing) Modifier.animateItem(placementSpec = spring(dampingRatio = .92f, stiffness = 510f))
+                    else Modifier
                 LibraryItem(
-                    entry, compact, editing, held, listMode, ((index-grid.firstVisibleItemIndex).coerceIn(0,20))*39,
+                    entry, compact, editing, held, listMode, { ((index-grid.firstVisibleItemIndex).coerceIn(0,20))*39 },
                     moves.graphicsLayer {
                         val shift = when {
                             held -> drag.translation()
@@ -252,7 +253,7 @@ private fun LibraryItem(
     entry: Entry,
     compact: Boolean,
     editing: Boolean,
-    held: Boolean, listMode: Boolean, delay: Int,
+    held: Boolean, listMode: Boolean, delay: () -> Int,
     modifier: Modifier,
     open: () -> Unit,
     requestDelete: () -> Unit,

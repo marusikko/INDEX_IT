@@ -137,11 +137,16 @@ fun Library(
                 val compact = width / columns < 143 * LocalDensity.current.fontScale
                 val short = maxHeight < 420.dp
                 val page = pager.currentPage.coerceIn(tabs.indices)
-                val count = remember(shelf, page) { shelf.itemsFor(tabs[page].id).size }
+                val count = shelf.itemsFor(tabs[page].id).size
                 val totalHeight = if (short) 52.dp else 93.dp
                 val pixels = with(LocalDensity.current) { totalHeight.toPx() }
                 val scrolls = remember(pixels, filter.status, filter.query, filter.favorites, filter.order) {
                     List(tabs.size) { CountScroll(pixels) }
+                }
+                // Only four fixed tabs. Keep their lazy viewports ready on phones with enough RAM.
+                val neighbors = remember(context, tabs.size) {
+                    val memory = context.getSystemService(android.app.ActivityManager::class.java)
+                    if (memory.isLowRamDevice || memory.memoryClass < 192) 1 else tabs.lastIndex
                 }
                 val active = target ?: page
                 Column(Modifier.fillMaxSize()) {
@@ -151,14 +156,16 @@ fun Library(
                         listMode = !listMode
                         preferences.edit().putBoolean("list",listMode).apply()
                     }
-                    Column(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))
                         .background(Sheet).padding(horizontal = 14.dp)) {
                     PixelTotal(count, totalHeight, scrolls[page])
                     HorizontalPager(
                         state = pager,
+                        beyondViewportPageCount = neighbors,
                         key = { tabs[it].id },
                         userScrollEnabled = !editing,
-                        modifier = Modifier.fillMaxWidth().weight(1f)
+                        modifier = Modifier.fillMaxSize()
+                            .offset { IntOffset(0, (pixels - scrolls[page].hidden).roundToInt()) }
                             .resizeGrid { resize(it) }
                             .semantics {
                                 customActions = buildList {
@@ -170,11 +177,12 @@ fun Library(
                         verticalAlignment = Alignment.Top
                     ) { index ->
                         val category = tabs[index]
-                        val entries = remember(shelf, category.id) { shelf.itemsFor(category.id) }
+                        val entries = shelf.itemsFor(category.id)
                         Box(Modifier.fillMaxSize().graphicsLayer {
                             val distance = kotlin.math.abs(pager.currentPage - index + pager.currentPageOffsetFraction)
                                 .coerceIn(0f, 1f)
-                            alpha = 1f - distance * .32f
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                            alpha = if (distance >= 1f) 0f else 1f - distance * .24f
                             scaleX = 1f - distance * .035f
                             scaleY = scaleX
                         }) {
@@ -322,11 +330,12 @@ private fun BrandTitle(short: Boolean) {
         label = "Underscore")
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val size = minOf(if (short) 18f else 22f, maxWidth.value / (5.1f * LocalDensity.current.fontScale))
-        Text(buildAnnotatedString {
-            append("INDEX")
-            withStyle(SpanStyle(color = androidx.compose.ui.graphics.lerp(Ink, Signal, pulse))) { append("_") }
-            append("IT")
-        }, modifier = Modifier.logoDestination(size.sp), style = Mono, fontSize = size.sp, letterSpacing = (-1).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        val style = Mono.copy(fontSize = size.sp, letterSpacing = (-1).sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.logoDestination(size.sp)) {
+            Text("INDEX_IT", style = style, maxLines = 1)
+            Text("     _", color = Signal, style = style, maxLines = 1,
+                modifier = Modifier.graphicsLayer { alpha = pulse })
+        }
     }
 }
 

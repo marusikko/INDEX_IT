@@ -32,15 +32,18 @@ internal fun StageMark(stage: Stage, side: Dp = 13.dp) {
             label = "Halo intensity"
         )
     } else null
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val halo = remember(side, density, Signal, stage) {
+        val d = with(density) { side.toPx() }
+        if (pulse == null) null else Brush.radialGradient(
+            0f to Signal, .38f to Signal, 1f to Signal.copy(alpha = 0f),
+            center = Offset(d/2,d/2), radius = d*1.27f)
+    }
     Canvas(Modifier.size(side)) {
         val d = size.minDimension
         val border = (d * .1f).coerceAtLeast(1.dp.toPx())
         if (stage == Stage.ACTIVE || stage == Stage.DONE) {
-            if (pulse != null) {
-                val r = d * 1.27f
-                drawCircle(Brush.radialGradient(0f to Signal, .38f to Signal, 1f to Signal.copy(alpha = 0f),
-                    center = center, radius = r), r, alpha = pulse.value)
-            }
+            if (pulse != null && halo != null) drawCircle(halo, d*1.27f, alpha = pulse.value)
             drawRect(Signal)
         } else {
             drawRect(Color.White)
@@ -74,14 +77,16 @@ internal fun TrashButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun CategoryMark(icon: CategoryIcon, active: Float, side: Dp = 24.dp, phase: Float = 1f) {
-    val wave = sin(PI * phase).toFloat()
-    val bounce = if (icon.ordinal >= 3) 1f + wave*.14f else 1f
-    Canvas(Modifier.size(side).graphicsLayer { scaleX = bounce; scaleY = bounce }) {
+internal fun CategoryMark(icon: CategoryIcon, tint: () -> Float, side: Dp = 24.dp, progress: () -> Float = { 1f }) {
+    Canvas(Modifier.size(side)) {
+        val active = tint()
+        val phase = progress()
+        val wave = sin(PI * phase).toFloat()
+        val bounce = if (icon.ordinal >= 3) 1f + wave*.14f else 1f
         val ink = lerp(Ink, Color.White, active)
         val base = lerp(Paper, TabBlack, active)
         val red = lerp(Ink, Color(0xffff3630), active)
-        scale(size.width / 24f, pivot = Offset.Zero) {
+        scale(size.width / 24f * bounce, pivot = Offset.Zero) {
             fun bar(color: Color, x: Int, y: Int, w: Int, h: Int) {
                 drawRect(color, Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
             }
