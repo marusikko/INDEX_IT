@@ -12,6 +12,18 @@ private fun labels(ru: String, es: String, de: String, fr: String, pt: String, j
     mapOf("ru" to ru, "es" to es, "de" to de, "fr" to fr, "pt" to pt, "ja" to ja, "zh" to zh)
 
 private val translations = mapOf(
+    "Choose profile photo" to labels("Выбрать фото профиля","Elegir foto de perfil","Profilbild wählen","Choisir une photo","Escolher foto de perfil","プロフィール画像を選択","选择头像"),
+    "For users in Russia" to labels("Для пользователей из России","Para usuarios de Rusia","Für Nutzer in Russland","Pour les utilisateurs en Russie","Para usuários na Rússia","ロシアのユーザー向け","适用于俄罗斯用户"),
+    "For everyone" to labels("Для всех пользователей","Para todos","Für alle","Pour tout le monde","Para todos","すべてのユーザー向け","适用于所有用户"),
+    "Could not open link" to labels("Не удалось открыть ссылку","No se pudo abrir el enlace","Link konnte nicht geöffnet werden","Impossible d’ouvrir le lien","Erro ao abrir o link","リンクを開けません","无法打开链接"),
+    "INDEX_IT is completely free, with no subscriptions or locked features. If you like the app, you can support me using the links below." to labels(
+        "INDEX_IT полностью бесплатен. В приложении нет подписок и закрытых функций. Если вам понравилось приложение, вы можете поддержать меня по ссылкам ниже.",
+        "INDEX_IT es totalmente gratis, sin suscripciones ni funciones bloqueadas. Si te gusta la aplicación, puedes apoyarme con los enlaces de abajo.",
+        "INDEX_IT ist komplett kostenlos, ohne Abos oder gesperrte Funktionen. Wenn dir die App gefällt, kannst du mich über die folgenden Links unterstützen.",
+        "INDEX_IT est entièrement gratuit, sans abonnement ni fonctionnalités verrouillées. Si vous aimez l’application, vous pouvez me soutenir via les liens ci-dessous.",
+        "O INDEX_IT é totalmente gratuito, sem assinaturas nem funções bloqueadas. Se você gostou do aplicativo, pode me apoiar pelos links abaixo.",
+        "INDEX_IT は完全無料です。サブスクリプションも機能制限もありません。アプリを気に入っていただけたら、以下のリンクから応援していただけるとうれしいです。",
+        "INDEX_IT 完全免费，无需订阅，所有功能均可使用。如果你喜欢这款应用，可以通过以下链接支持我。"),
     "My library" to labels("Моя библиотека", "Mi biblioteca", "Meine Bibliothek", "Ma bibliothèque", "Minha biblioteca", "マイライブラリ", "我的资料库"),
     "PROFILE" to labels("ПРОФИЛЬ", "PERFIL", "PROFIL", "PROFIL", "PERFIL", "プロフィール", "个人资料"),
     "Profile name" to labels("Имя профиля", "Nombre del perfil", "Profilname", "Nom du profil", "Nome do perfil", "プロフィール名", "个人资料名称"),

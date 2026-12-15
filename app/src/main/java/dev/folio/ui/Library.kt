@@ -273,11 +273,13 @@ private fun Toolbar(filter: Selection, listMode: Boolean, short: Boolean, profil
                     Tool(if (drawn) Symbol.DISC else Symbol.BRUSH, if (drawn) tr("Original covers") else tr("Drawn covers"),
                         action = artwork)
                     IconButton(onClick = profile, modifier = Modifier.semantics { contentDescription = tr("Profile and settings") }) {
-                        Spacer(Modifier.size(36.dp).background(Sheet, CircleShape).drawBehind {
+                        Avatar(Modifier.size(36.dp)) {
+                            Spacer(Modifier.fillMaxSize().background(Sheet, CircleShape).drawBehind {
                             val d = size.width/36
                             drawRoundRect(Ink, Offset(14*d,8*d), Size(8*d,9*d), CornerRadius(2*d))
                             drawRoundRect(Ink, Offset(9*d,19*d), Size(18*d,9*d), CornerRadius(2*d))
-                        })
+                            })
+                        }
                     }
                 }
             }
