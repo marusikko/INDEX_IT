@@ -77,7 +77,7 @@ data class Entry(
         require(platform == null || (kind == Kind.GAME && platform.length <= 1024))
         require(author == null || (kind == Kind.BOOK && author.length <= 1024))
         require(description.length <= 20_000)
-        require(catalogId == null || catalogId.matches(Regex("Q[0-9]+|/works/OL[0-9]+W")))
+        require(catalogId == null || catalogId.matches(Regex("Q[0-9]+|litres:[0-9]+|/works/OL[0-9]+W")))
         require((creator?.length ?: 0) <= 1024 && (genres?.length ?: 0) <= 1024)
     }
 }

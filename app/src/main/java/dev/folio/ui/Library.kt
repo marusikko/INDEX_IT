@@ -169,8 +169,8 @@ fun Library(
                             .resizeGrid { resize(it) }
                             .semantics {
                                 customActions = buildList {
-                                    if (columns < maxColumns) add(CustomAccessibilityAction("Smaller covers") { resize(1) })
-                                    if (columns > minColumns) add(CustomAccessibilityAction("Larger covers") { resize(-1) })
+                                    if (columns < maxColumns) add(CustomAccessibilityAction(tr("Smaller covers")) { resize(1) })
+                                    if (columns > minColumns) add(CustomAccessibilityAction(tr("Larger covers")) { resize(-1) })
                                 }
                             },
                         pageSpacing = 16.dp,
@@ -210,7 +210,7 @@ fun Library(
                             .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center) {
                             Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) {
-                                Ribbon(if (filter.favorites) "Show all" else "Favorites only", filter.favorites, header = true) {
+                                Ribbon(if (filter.favorites) tr("Show all") else tr("Favorites only"), filter.favorites, header = true) {
                                     change(filter.copy(favorites = !filter.favorites))
                                 }
                             }
@@ -264,15 +264,15 @@ private fun Toolbar(filter: Selection, listMode: Boolean, short: Boolean, profil
         contentAlignment = Alignment.Center) {
         Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
             FilterButton(filter, count, change)
-            Tool(if (listMode) Symbol.GRID else Symbol.LIST, if (listMode) "Grid" else "List", action = switchLayout)
+            Tool(if (listMode) Symbol.GRID else Symbol.LIST, if (listMode) tr("Grid") else tr("List"), action = switchLayout)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { BrandTitle(short) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (editing) TextButton(onClick = done) { Text("Done", color = Signal) }
+                if (editing) TextButton(onClick = done) { Text(tr("Done"), color = Signal) }
                 else {
                     val drawn = LocalArtwork.current
-                    Tool(if (drawn) Symbol.DISC else Symbol.BRUSH, if (drawn) "Original covers" else "Drawn covers",
+                    Tool(if (drawn) Symbol.DISC else Symbol.BRUSH, if (drawn) tr("Original covers") else tr("Drawn covers"),
                         action = artwork)
-                    IconButton(onClick = profile, modifier = Modifier.semantics { contentDescription = "Profile and settings" }) {
+                    IconButton(onClick = profile, modifier = Modifier.semantics { contentDescription = tr("Profile and settings") }) {
                         Spacer(Modifier.size(36.dp).background(Sheet, CircleShape).drawBehind {
                             val d = size.width/36
                             drawRoundRect(Ink, Offset(14*d,8*d), Size(8*d,9*d), CornerRadius(2*d))
@@ -292,10 +292,10 @@ private fun EmptyPage(category: Category, filter: Selection, change: (Selection)
         Modifier.fillMaxSize().padding(top = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(if (filtered) "No matches" else "Nothing here yet", style = Mono)
+        Text(if (filtered) tr("No matches") else tr("Nothing here yet"), style = Mono)
         if (filtered) {
             TextButton(onClick = { change(Selection(categoryId = category.id, order = filter.order)) }) {
-                Text("Clear filters")
+                Text(tr("Clear filters"))
             }
         }
     }
@@ -312,7 +312,7 @@ private fun AddButton(add: () -> Unit) {
     Box(
         Modifier.size(48.dp).graphicsLayer { scaleX = scale; scaleY = scale }
             .shadow(2.dp, shape).clip(shape).background(Signal)
-            .semantics { contentDescription = "Add entry" }
+            .semantics { contentDescription = tr("Add entry") }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = add)
             .drawBehind {
                 val half = 12.dp.toPx()
@@ -341,7 +341,7 @@ private fun BrandTitle(short: Boolean) {
 
 @Composable
 fun ConfirmDelete(entry: Entry, dismiss: () -> Unit, remove: () -> Unit) =
-    DeletePrompt("Delete entry?", "“${entry.title}” will be removed from your library. This can’t be undone.", dismiss, remove)
+    DeletePrompt(tr("Delete entry?"), "«${entry.title}» " + tr("This cannot be undone."), dismiss, remove)
 
 @Composable
 private fun DeletePrompt(title: String, message: String, dismiss: () -> Unit, remove: () -> Unit) {
@@ -352,12 +352,12 @@ private fun DeletePrompt(title: String, message: String, dismiss: () -> Unit, re
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = { Text(message,
             maxLines = 5, overflow = TextOverflow.Ellipsis) },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Cancel", color = Ink) } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(tr("Cancel"), color = Ink) } },
         confirmButton = {
             Button(onClick = {
                 tick()
                 remove()
-            }, shape = Tile) { Text("Delete") }
+            }, shape = Tile) { Text(tr("Delete")) }
         }
     )
 }

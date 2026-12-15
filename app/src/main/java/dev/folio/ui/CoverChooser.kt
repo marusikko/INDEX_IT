@@ -52,25 +52,25 @@ fun rememberCoverChooser(kind: Kind, title: String, current: CoverChoice?, choos
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(when (active) {
-                            CoverPage.CROP -> "Frame cover"
-                            CoverPage.LINK -> "Image link"
-                            CoverPage.SEARCH -> "Find cover"
-                            CoverPage.OPTIONS -> "Cover"
+                            CoverPage.CROP -> tr("Frame cover")
+                            CoverPage.LINK -> tr("Image link")
+                            CoverPage.SEARCH -> tr("Find cover")
+                            CoverPage.OPTIONS -> tr("Cover")
                         }, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Tool(Symbol.CLOSE, "Close") { page = null }
+                        Tool(Symbol.CLOSE, tr("Close")) { page = null }
                     }
                     when (active) {
                         CoverPage.OPTIONS -> {
-                            if (current != null) Choice("Adjust current cover") { preview(current) }
-                            Choice("Find online") { page = CoverPage.SEARCH }
-                            Choice("Choose from device") { page = null; pick() }
-                            Choice("Paste image link") { page = CoverPage.LINK }
-                            if (current != null) Choice("Remove cover", Signal) { finish(null) }
+                            if (current != null) Choice(tr("Adjust current cover")) { preview(current) }
+                            Choice(tr("Find online")) { page = CoverPage.SEARCH }
+                            Choice(tr("Choose from device")) { page = null; pick() }
+                            Choice(tr("Paste image link")) { page = CoverPage.LINK }
+                            if (current != null) Choice(tr("Remove cover"), Signal) { finish(null) }
                         }
                         CoverPage.SEARCH -> {
                             val focus = LocalFocusManager.current
                             TextField(query, { query = it.take(160) }, singleLine = true,
-                                label = { Text("Title") }, modifier = Modifier.fillMaxWidth(), shape = Tile)
+                                label = { Text(tr("Title")) }, modifier = Modifier.fillMaxWidth(), shape = Tile)
                             CoverMatches(kind, query) {
                                 focus.clearFocus()
                                 preview(it)
@@ -83,7 +83,7 @@ fun rememberCoverChooser(kind: Kind, title: String, current: CoverChoice?, choos
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                                 label = { Text("https://…") }, modifier = Modifier.fillMaxWidth())
                             Button(enabled = valid, onClick = { preview(CoverChoice(url.toString())) },
-                                modifier = Modifier.fillMaxWidth(), shape = Tile) { Text("Preview") }
+                                modifier = Modifier.fillMaxWidth(), shape = Tile) { Text(tr("Preview")) }
                         }
                         CoverPage.CROP -> source?.let { image ->
                             CropEditor(image, back = { page = CoverPage.OPTIONS }, apply = { finish(it) })
@@ -111,7 +111,7 @@ private fun CropEditor(image: CoverChoice, back: () -> Unit, apply: (CoverChoice
     var crop by rememberSaveable(image) { mutableStateOf(image.crop) }
     var failed by remember(image) { mutableStateOf(false) }
     var aspect by remember(image) { mutableFloatStateOf(0f) }
-    Text(if (failed) "Cannot open this image. Choose another." else "Pinch to zoom · Drag to reposition",
+    Text(if (failed) tr("Cannot open this image. Choose another.") else tr("Pinch to zoom · Drag to reposition"),
         fontSize = 13.sp, color = if (failed) Signal else Muted)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(Modifier.widthIn(max = 230.dp).fillMaxWidth().aspectRatio(.71f).clip(Tile).background(Paper)
@@ -138,10 +138,10 @@ private fun CropEditor(image: CoverChoice, back: () -> Unit, apply: (CoverChoice
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = back) { Text("Back", color = Ink) }
-        TextButton(enabled = aspect > 0, onClick = { crop = centered(aspect) }) { Text("Reset") }
+        TextButton(onClick = back) { Text(tr("Back"), color = Ink) }
+        TextButton(enabled = aspect > 0, onClick = { crop = centered(aspect) }) { Text(tr("Reset")) }
         Button(enabled = !failed && aspect > 0 && crop != null, shape = Tile,
-            onClick = { apply(image.copy(crop = crop)) }) { Text("Use") }
+            onClick = { apply(image.copy(crop = crop)) }) { Text(tr("Use")) }
     }
 }
 

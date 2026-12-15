@@ -50,7 +50,7 @@ internal fun DrawingCanvas(entry: Entry, state: DrawingState, bitmap: Bitmap, bu
     val scope = rememberCoroutineScope()
     val layer = remember(bitmap) { bitmap.asImageBitmap() }
     Box(Modifier.aspectRatio(.71f).clip(Tile).background(Color.White)
-        .semantics { contentDescription = "Cover canvas" }
+        .semantics { contentDescription = tr("Cover canvas") }
         .pointerInput(bitmap, thickness, pigment, erase, bucket, busy) {
             if (busy) return@pointerInput
             val canvas = android.graphics.Canvas(bitmap)
@@ -140,7 +140,7 @@ internal fun DrawingCanvas(entry: Entry, state: DrawingState, bitmap: Bitmap, bu
                 }
             }, modifier = Modifier.align(Alignment.TopCenter).padding(top=8.dp).height(38.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xe5232326), contentColor = Color.White)) {
-                Text("Fit to screen", style = Mono)
+                Text(tr("Fit to screen"), style = Mono)
             }
         }
     }

@@ -228,15 +228,15 @@ internal fun ShelfGrid(
                             (if (entry.id % 2L == 0L) .84f else -.91f)
                     }.semantics {
                         if (manual) {
-                            onLongClick("Reorder shelf") { tick(); edit(true); true }
+                            onLongClick(tr("Reorder shelf")) { tick(); edit(true); true }
                             customActions = buildList {
                                 fun moveBy(delta: Int) {
                                     val ids = visible.map { it.id }.toMutableList()
                                     ids.add(index + delta, ids.removeAt(index))
                                     saveOrder(ids)
                                 }
-                                if (index > 0) add(CustomAccessibilityAction("Move earlier") { moveBy(-1); true })
-                                if (index < visible.lastIndex) add(CustomAccessibilityAction("Move later") { moveBy(1); true })
+                                if (index > 0) add(CustomAccessibilityAction(tr("Move earlier")) { moveBy(-1); true })
+                                if (index < visible.lastIndex) add(CustomAccessibilityAction(tr("Move later")) { moveBy(1); true })
                             }
                         }
                     },
@@ -266,7 +266,7 @@ private fun LibraryItem(
         label = "Cover press"
     )
     val bookmark = if (entry.favorite) "Remove ${entry.title} from favorites" else "Save ${entry.title}"
-    val stage = entry.stage.label
+    val stage = tr(entry.stage.label)
     Column(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }
             .clickable(
@@ -318,7 +318,7 @@ private fun LibraryItem(
                 if (!compact) {
                     val metadata = when (entry.kind) {
                         Kind.GAME -> entry.platform
-                        Kind.MOVIE -> entry.minutes?.let { "$it min" }
+                        Kind.MOVIE -> entry.minutes?.let { "$it " + tr("min") }
                         Kind.BOOK -> entry.author
                         Kind.CUSTOM -> null
                     }

@@ -109,29 +109,9 @@ class DrawingState : ViewModel() {
         viewModelScope.launch {
             try {
                 val pixels = withContext(Dispatchers.Default) {
-                    val result = scratch.copyOf()
-                    val queue = IntArray(result.size)
-                    val target = result[y*w+x]
-                    var head = 0
-                    var tail = 0
-                    fun visit(index: Int) {
-                        if (result[index] == target) {
-                            result[index] = paint
-                            queue[tail++] = index
-                        }
-                    }
-                    visit(y*w+x)
-                    while (head < tail) {
-                        val p = queue[head++]
-                        val col = p % w
-                        val row = p / w
+                    flood(scratch, w, y*w+x, paint) { col, row ->
                         bounds.union(col,row,col+1,row+1)
-                        if (col > 0) visit(p-1)
-                        if (col+1 < w) visit(p+1)
-                        if (row > 0) visit(p-w)
-                        if (row+1 < h) visit(p+w)
                     }
-                    result
                 }
                 b.setPixels(pixels,0,w,0,0,w,h)
                 commit()

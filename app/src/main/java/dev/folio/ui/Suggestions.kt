@@ -28,13 +28,13 @@ import kotlinx.coroutines.delay
 @Composable
 private fun Lookup(kind: Kind, query: String, content: @Composable (List<CatalogItem>) -> Unit) {
     var retry by remember { mutableIntStateOf(0) }
-    key(kind, query, retry) {
+    key(kind, query, retry, language) {
         var results by remember { mutableStateOf<List<CatalogItem>?>(null) }
         var error by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             delay(420)
             try {
-                results = Catalog.search(kind, query)
+                results = Catalog.search(kind, query, language)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -43,11 +43,11 @@ private fun Lookup(kind: Kind, query: String, content: @Composable (List<Catalog
         }
         when {
             error -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Catalog unavailable", style = Mono, color = Muted, modifier = Modifier.weight(1f))
-                TextButton(onClick = { retry++ }) { Text("Retry") }
+                Text(tr("Catalog unavailable"), style = Mono, color = Muted, modifier = Modifier.weight(1f))
+                TextButton(onClick = { retry++ }) { Text(tr("Retry")) }
             }
             results == null -> LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
-            results!!.isEmpty() -> Text("No matches", style = Mono, color = Muted)
+            results!!.isEmpty() -> Text(tr("No matches"), style = Mono, color = Muted)
             else -> content(results.orEmpty())
         }
     }
@@ -59,8 +59,8 @@ fun Suggestions(
 ) {
     Column(Modifier.fillMaxWidth().clip(Tile).background(Paper).padding(horizontal = 12.dp, vertical = 2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("ONLINE", Modifier.weight(1f), color = Muted, style = Mono, letterSpacing = 2.sp)
-            TextButton(onClick = dismiss) { Text("Enter manually", color = Ink) }
+            Text(tr("ONLINE"), Modifier.weight(1f), color = Muted, style = Mono, letterSpacing = 2.sp)
+            TextButton(onClick = dismiss) { Text(tr("Enter manually"), color = Ink) }
         }
         Lookup(kind, query) { results ->
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 242.dp)) {
@@ -79,7 +79,7 @@ fun Suggestions(
                                 overflow = TextOverflow.Ellipsis)
                             if (existing.any { it.kind == kind && (it.catalogId == hit.id ||
                                 (it.title.equals(hit.title, true) && it.year == hit.year)) }) {
-                                Text("In library", style = Mono, color = Signal)
+                                Text(tr("In library"), style = Mono, color = Signal)
                             }
                         }
                     }
@@ -93,7 +93,7 @@ fun Suggestions(
 @Composable
 fun CoverMatches(kind: Kind, query: String, choose: (CoverChoice) -> Unit) {
     if (query.trim().length < 2) {
-        Text("Enter at least two characters", color = Muted, fontSize = 14.sp)
+        Text(tr("Enter at least two characters"), color = Muted, fontSize = 14.sp)
         return
     }
     Lookup(kind, query.trim()) { results ->
@@ -103,7 +103,7 @@ fun CoverMatches(kind: Kind, query: String, choose: (CoverChoice) -> Unit) {
         val images = (results + alternatives.orEmpty()).filter { it.image != null }
             .distinctBy { it.image?.substringBefore('?') }
         if (alternatives == null) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
-        if (images.isEmpty() && alternatives != null) Text("No covers found", color = Muted)
+        if (images.isEmpty() && alternatives != null) Text(tr("No covers found"), color = Muted)
         else LazyVerticalGrid(GridCells.Adaptive(92.dp), Modifier.fillMaxWidth().heightIn(max = 340.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(images, key = { it.image!! }) { item ->

@@ -157,12 +157,21 @@ class LibraryViewModel(app: Application, private val saved: SavedStateHandle) : 
             events.send(Effect.Message("Entry saved without a cover. Tap Change cover to retry."))
         }
     }
+    fun sync(token: String, upload: Boolean) = execute("Google Drive sync failed. Check access and connection.", "Google Drive") {
+        val count = repository.sync(token, upload)
+        events.send(Effect.Message(when {
+            count == null -> "No backup in this Google account"
+            upload -> "Library uploaded to Google Drive"
+            else -> tr("Imported entries") + " · $count"
+        }))
+    }
+
     fun export(uri: Uri) = execute("Export failed. Check free space and try again.", "Exporting library") {
         repository.exportTo(uri)
         events.send(Effect.Message("Library exported"))
     }
     fun restore(uri: Uri) = execute("Import failed. Choose a valid library ZIP.", "Importing library") {
         val count = repository.importFrom(uri)
-        events.send(Effect.Message("Imported $count " + if (count == 1) "entry" else "entries"))
+        events.send(Effect.Message(tr("Imported entries") + " · $count"))
     }
 }

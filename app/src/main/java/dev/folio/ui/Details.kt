@@ -53,7 +53,7 @@ internal fun rememberPickCover(onPicked: (android.net.Uri) -> Unit): () -> Unit 
         try {
             launcher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, "No image picker available", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("No image picker available"), Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -97,7 +97,7 @@ fun Details(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = back, modifier = Modifier.semantics {
-                        contentDescription = "Back to library"
+                        contentDescription = tr("Back to library")
                     }) {
                         Canvas(Modifier.size(22.dp)) {
                             val d = size.width / 22
@@ -107,13 +107,13 @@ fun Details(
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    Text(categoryName.uppercase(), style = Mono, color = Muted,
+                    Text(tr(categoryName).uppercase(), style = Mono, color = Muted,
                         modifier = Modifier.widthIn(max = this@BoxWithConstraints.maxWidth * .31f),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.weight(1f))
-                    Tool(Symbol.BRUSH, "Draw cover", action = paint)
-                    Tool(Symbol.EDIT, "Edit entry", action = edit)
-                    TrashButton("Delete entry") { confirming = true }
+                    Tool(Symbol.BRUSH, tr("Draw cover"), action = paint)
+                    Tool(Symbol.EDIT, tr("Edit entry"), action = edit)
+                    TrashButton(tr("Delete entry")) { confirming = true }
                 }
                 val body = Modifier.verticalScroll(rememberScrollState())
                     .padding(start = 18.dp, end = 18.dp, bottom = 32.dp)
@@ -151,7 +151,7 @@ private fun EntryInfo(
 ) {
     val detail = when (entry.kind) {
         Kind.GAME -> entry.platform
-        Kind.MOVIE -> entry.minutes?.let { "$it min" }
+        Kind.MOVIE -> entry.minutes?.let { "$it " + tr("min") }
         Kind.BOOK -> entry.author
         Kind.CUSTOM -> null
     }
@@ -251,14 +251,14 @@ fun CreateEntry(
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 18.dp, top = 8.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = back, enabled = !saving, modifier = Modifier.semantics {
-                        contentDescription = "Cancel"
+                        contentDescription = tr("Cancel")
                     }) {
                         Canvas(Modifier.size(20.dp)) {
                             drawLine(Ink, Offset.Zero, Offset(size.width, size.height), 2.dp.toPx())
                             drawLine(Ink, Offset(size.width, 0f), Offset(0f, size.height), 2.dp.toPx())
                         }
                     }
-                    Text(if (original == null) "New entry" else "Edit entry", Modifier.weight(1f).semantics { heading() },
+                    Text(if (original == null) tr("New entry") else tr("Edit entry"), Modifier.weight(1f).semantics { heading() },
                         fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp)
                     Button(
                         enabled = canSave,
@@ -277,7 +277,7 @@ fun CreateEntry(
                         shape = Tile
                     ) {
                         if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Text(if (original == null) "Add" else "Save")
+                        else Text(if (original == null) tr("Add") else tr("Save"))
                     }
                 }
                 Column(Modifier.verticalScroll(rememberScrollState())
@@ -290,7 +290,7 @@ fun CreateEntry(
                         categoryId = it.id
                         suggest = title.isNotBlank()
                     })
-                    EntryField("Title", title, {
+                    EntryField(tr("Title"), title, {
                         resetSuggestion()
                         title = it
                         suggest = true
@@ -304,7 +304,7 @@ fun CreateEntry(
                             applySuggestion(hit)
                         }
                     }
-                    if (duplicate && original == null) Text("Already in your library · Add will create another copy.",
+                    if (duplicate && original == null) Text(tr("Already in your library · Add will create another copy."),
                         color = Signal, fontSize = 13.sp)
                     if (fetching) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
                     Row(Modifier.fillMaxWidth().clip(Tile).dotPaper()
@@ -321,9 +321,9 @@ fun CreateEntry(
                                 }
                             }
                         }
-                        Text(if (cover == null) "Choose cover" else "Change cover",
+                        Text(if (cover == null) tr("Choose cover") else tr("Change cover"),
                             Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                        if (cover != null) Tool(Symbol.CLOSE, "Remove cover") { cover = null }
+                        if (cover != null) Tool(Symbol.CLOSE, tr("Remove cover")) { cover = null }
                     }
 
                     AnimatedContent(kind, transitionSpec = {
@@ -333,9 +333,9 @@ fun CreateEntry(
                     }, label = "Category field") { category ->
                         when (category) {
                             Kind.CUSTOM -> Unit
-                            Kind.GAME -> EntryField("Platform", platform, { platform = it })
-                            Kind.BOOK -> EntryField("Author", author, { author = it })
-                            Kind.MOVIE -> EntryField("Duration in minutes", minutes, { minutes = it },
+                            Kind.GAME -> EntryField(tr("Platform"), platform, { platform = it })
+                            Kind.BOOK -> EntryField(tr("Author"), author, { author = it })
+                            Kind.MOVIE -> EntryField(tr("Duration in minutes"), minutes, { minutes = it },
                                 digits = 6, invalid = badMinutes)
                         }
                     }
@@ -351,16 +351,16 @@ fun CreateEntry(
                     }
                     listOfNotNull(selected?.creator, selected?.genres).joinToString("  ·  ").takeIf { it.isNotEmpty() }
                         ?.let { Text(it, color = Muted, fontSize = 14.sp) }
-                    EntryField("Year", year, { year = it }, digits = 4, invalid = badYear, last = true)
+                    EntryField(tr("Year"), year, { year = it }, digits = 4, invalid = badYear, last = true)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Status", style = Mono, color = Muted, modifier = Modifier.weight(1f))
+                        Text(tr("Status"), style = Mono, color = Muted, modifier = Modifier.weight(1f))
                         StageMenu(stage) { stage = it }
                     }
                     Column(Modifier.padding(top = 6.dp)) { Rating(rating) { rating = it } }
                     if (original == null) {
                         OutlinedTextField(description, { description = it.take(20_000) },
                             modifier = Modifier.fillMaxWidth(), shape = Tile, minLines = 3, maxLines = 7,
-                            placeholder = { Text("Add description", color = Muted) },
+                            placeholder = { Text(tr("Add description"), color = Muted) },
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                     }
                 }
@@ -384,7 +384,7 @@ private fun EntryField(
         label = { Text(label) },
         singleLine = true,
         isError = invalid,
-        supportingText = if (invalid) ({ Text("Enter a positive number or leave blank") }) else null,
+        supportingText = if (invalid) ({ Text(tr("Enter a positive number or leave blank")) }) else null,
         keyboardOptions = KeyboardOptions(
             capitalization = if (digits == null) KeyboardCapitalization.Words else KeyboardCapitalization.None,
             keyboardType = if (digits == null) KeyboardType.Text else KeyboardType.Number,

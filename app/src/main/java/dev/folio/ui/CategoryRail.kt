@@ -48,7 +48,7 @@ internal fun CategoryRail(
                 }
                 Box(Modifier.weight(1f).fillMaxHeight().semantics {
                     selected = chosen
-                    contentDescription = item.label
+                    contentDescription = tr(item.label)
                 }.combinedClickable(interactionSource = remember { MutableInteractionSource() },
                     indication = null, role = Role.Tab,
                     onLongClick = if (setIcon != null && i == 3) ({ tick(); picker = true }) else null,
@@ -61,7 +61,7 @@ internal fun CategoryRail(
                                     group.forEach { icon ->
                                         Box(Modifier.size(50.dp).padding(2.dp).clip(Tile)
                                             .background(if (icon == item.icon) TabBlack else Paper)
-                                            .semantics { contentDescription = icon.label }
+                                            .semantics { contentDescription = tr(icon.label) }
                                             .clickable { tick(); picker = false; setIcon(icon) },
                                             contentAlignment = Alignment.Center) {
                                             CategoryMark(icon, { if (icon == item.icon) 1f else 0f })

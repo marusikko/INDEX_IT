@@ -17,7 +17,7 @@ private const val FORMAT = "dev.folio.library/5"
 private const val MAX_RECORDS = 50_000
 private const val MAX_JSON = 32L * 1024 * 1024
 private const val MAX_COVER = 8L * 1024 * 1024
-private const val MAX_ARCHIVE = 1024L * 1024 * 1024
+internal const val MAX_ARCHIVE = 1024L * 1024 * 1024
 
 private fun Entry.imageName() = "covers/$id.jpg"
 

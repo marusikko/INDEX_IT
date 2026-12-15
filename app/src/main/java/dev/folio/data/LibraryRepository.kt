@@ -188,6 +188,17 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
         discard(old)
     }
 
+    suspend fun sync(token: String, upload: Boolean): Int? = withContext(Dispatchers.IO) {
+        val zip = File.createTempFile("drive-", ".zip", app.cacheDir)
+        try {
+            if (upload) exportTo(Uri.fromFile(zip))
+            if (!DriveBackup.transfer(token, zip, upload)) null
+            else if (upload) 0 else importFrom(Uri.fromFile(zip))
+        } finally {
+            zip.delete()
+        }
+    }
+
     suspend fun exportTo(uri: Uri) = serialized {
         val entries = dao.snapshot()
         val stream = app.contentResolver.openOutputStream(uri, "wt") ?: throw IOException()

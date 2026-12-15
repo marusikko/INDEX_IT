@@ -48,29 +48,29 @@ fun PaintCover(entry: Entry, busy: Boolean, back: () -> Unit, save: (Bitmap) -> 
     }
     BackHandler { leave() }
     if (clear) AlertDialog(onDismissRequest = { clear = false },
-        title = { Text("Clear canvas?") }, text = { Text("All strokes will be erased. You can undo this before saving.") },
-        confirmButton = { TextButton(onClick = { clear = false; state.clear() }) { Text("Clear") } },
-        dismissButton = { TextButton(onClick = { clear = false }) { Text("Cancel") } })
-    if (cancel) AlertDialog(onDismissRequest = { cancel = false }, title = { Text("Discard changes?") },
-        text = { Text("Your last saved cover will be kept.") },
-        confirmButton = { TextButton(onClick = back) { Text("Discard") } },
-        dismissButton = { TextButton(onClick = { cancel = false }) { Text("Keep drawing") } })
+        title = { Text(tr("Clear canvas?")) }, text = { Text(tr("All strokes will be erased. You can undo this before saving.")) },
+        confirmButton = { TextButton(onClick = { clear = false; state.clear() }) { Text(tr("Clear")) } },
+        dismissButton = { TextButton(onClick = { clear = false }) { Text(tr("Cancel")) } })
+    if (cancel) AlertDialog(onDismissRequest = { cancel = false }, title = { Text(tr("Discard changes?")) },
+        text = { Text(tr("Your last saved cover will be kept.")) },
+        confirmButton = { TextButton(onClick = back) { Text(tr("Discard")) } },
+        dismissButton = { TextButton(onClick = { cancel = false }) { Text(tr("Keep drawing")) } })
     Surface(Modifier.fillMaxSize(), color = Paper, contentColor = Ink) {
         Column(Modifier.safeDrawingPadding().padding(horizontal = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             val bitmap = state.image
             Row(Modifier.fillMaxWidth().height(58.dp),verticalAlignment = Alignment.CenterVertically) {
-                Tool(Symbol.CLOSE,"Close canvas",action = ::leave)
-                Text("Draw cover",Modifier.weight(1f),fontSize = 19.sp)
+                Tool(Symbol.CLOSE,tr("Close canvas"),action = ::leave)
+                Text(tr("Draw cover"),Modifier.weight(1f),fontSize = 19.sp)
                 Button(enabled = bitmap != null && state.dirty && !locked,
-                    onClick = { bitmap?.let(save) }, shape = Tile) { Text("Save") }
+                    onClick = { bitmap?.let(save) }, shape = Tile) { Text(tr("Save")) }
             }
             Box(Modifier.fillMaxWidth().weight(1f),contentAlignment = Alignment.Center) {
                 if (bitmap != null) {
                     DrawingCanvas(entry,state,bitmap,busy,trace,colors[color].toArgb(),widths[width],erasing,bucket)
                 } else CircularProgressIndicator()
             }
-            val labels = listOf("Brush size","Brush color","Eraser","Onion skin","Fill","Undo","Redo","Clear canvas")
+            val labels = listOf(tr("Brush size"),tr("Brush color"),tr("Eraser"),tr("Onion skin"),tr("Fill"),tr("Undo"),tr("Redo"),tr("Clear canvas"))
             Column(Modifier.padding(vertical = 6.dp)) {
                 listOf(listOf(1,4,5,6),listOf(0,2,3,7)).forEach { row ->
                 Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().height(62.dp),

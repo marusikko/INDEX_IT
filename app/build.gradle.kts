@@ -14,8 +14,8 @@ android {
         applicationId = "dev.folio.library"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.1"
+        versionCode = 15
+        versionName = "1.2.1"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -27,6 +27,8 @@ android {
 ksp { arg("room.schemaLocation", file("schemas").absolutePath) }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")

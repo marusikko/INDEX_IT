@@ -4,6 +4,7 @@ import android.util.LruCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -31,7 +32,7 @@ data class CatalogItem(
     val minutes: Int? = null,
     val platforms: List<String> = emptyList()
 ) : java.io.Serializable {
-    val source get() = if (id.startsWith("/works/")) "Open Library" else "Wikipedia"
+    val source get() = if (id.startsWith("litres:")) "Литрес" else if (id.startsWith("/works/")) "Open Library" else "Wikipedia"
     val summary get() = listOfNotNull(year?.toString(), author ?: creator, source).joinToString(" · ")
 }
 
@@ -66,6 +67,9 @@ private interface CatalogApi {
     @GET
     suspend fun work(@Url endpoint: String): JsonObject
 
+    @GET("https://api.litres.ru/foundation/api/search?types=text_book&limit=60")
+    suspend fun litres(@Query("q") query: String): LitresResponse
+
     @GET("https://openlibrary.org/search.json")
     suspend fun books(
         @Query("title") title: String, @Query("lang") lang: String,
@@ -89,25 +93,25 @@ internal val catalogHttp by lazy {
         .connectTimeout(6, TimeUnit.SECONDS).followSslRedirects(false)
         .addInterceptor { chain ->
             chain.proceed(chain.request().newBuilder()
-                .header("User-Agent", "INDEX_IT/0.4 (Android; dev.folio.library)").build())
+                .header("User-Agent", "INDEX_IT/1.2.1 (https://github.com/marusikko/INDEX_IT)").build())
         }.build()
 }
 
 private val russian = Regex("[А-Яа-яЁё]")
 private val yearPattern = Regex("""\b(?:1[5-9]|20)\d{2}\b""")
 private val mediaTypes = mapOf(
-    Kind.GAME to Regex("""\bvideo game\b|\bcomputer game\b|видеоигр|компьютерн[а-яё]* игр|игра \d{4}|\(игра[,)]""", RegexOption.IGNORE_CASE),
-    Kind.MOVIE to Regex("""\bfilm\b|\bmovie\b|фильм|кинокартин""", RegexOption.IGNORE_CASE),
-    Kind.BOOK to Regex("""\b(novel|book|novella)\b|роман|повесть|книга""", RegexOption.IGNORE_CASE)
+    Kind.GAME to Regex("""\bvideo game\b|\bcomputer game\b|videospiel|videojuego|videogame|jogo eletrônico|jeu vidéo|ゲーム|电子游戏|電子遊戲|遊戲|видеоигр|компьютерн[а-яё]* игр|игра \d{4}|\(игра[,)]""", RegexOption.IGNORE_CASE),
+    Kind.MOVIE to Regex("""\bfilm\b|\bmovie\b|película|filme|spielfilm|映画|电影|電影|фильм|кинокартин""", RegexOption.IGNORE_CASE),
+    Kind.BOOK to Regex("""\b(novel|book|novella)\b|novela|livro|libro|roman|livre|buch|小説|小说|小說|書籍|роман|повесть|книга""", RegexOption.IGNORE_CASE)
 )
 private val unrelated = Regex("""soundtrack|film series|video game series|franchise|filmography|disambiguation|based on the .*film|саундтрек|серия игр|серия компьютерных игр|значения\)|франшиза|фильмография|по мотивам фильма""", RegexOption.IGNORE_CASE)
 private fun Page.toItem(kind: Kind): CatalogItem? {
     val id = pageprops?.wikibase_item?.takeIf { it.matches(Regex("Q[0-9]+")) } ?: return null
     val suffix = title.substringAfterLast(" (", "")
-    val hints = "($suffix $description"
+    val hints = "($suffix) $description"
     val type = mediaTypes[kind]
     if (type != null && (unrelated.containsMatchIn(hints) || !type.containsMatchIn(hints))) return null
-    val name = if (type?.containsMatchIn("($suffix") == true) title.substringBeforeLast(" (") else title
+    val name = if (type?.containsMatchIn("($suffix)") == true) title.substringBeforeLast(" (") else title
     val photo = thumbnail?.source?.takeIf { it.startsWith("https://upload.wikimedia.org/") }
     return CatalogItem(id, name, yearPattern.find(hints)?.value?.toIntOrNull(), photo)
 }
@@ -123,20 +127,34 @@ object Catalog {
     private val booksGate = Mutex()
     private var nextBookRequest = 0L
 
-    suspend fun search(kind: Kind, input: String): List<CatalogItem> = withContext(Dispatchers.IO) {
+    suspend fun search(kind: Kind, input: String, locale: String = "en"): List<CatalogItem> = withContext(Dispatchers.IO) {
         val title = input.trim().take(160)
-        val key = kind to title.lowercase()
+        val lang = when {
+            russian.containsMatchIn(title) -> "ru"
+            title.any { it in 'ぁ'..'ヿ' } -> "ja"
+            title.any { it in '一'..'鿿' } -> if (locale == "ja") "ja" else "zh"
+            locale in setOf("es", "fr", "pt", "de") -> locale
+            else -> "en"
+        }
+        val key = kind to "$lang:" + title.lowercase()
         cache.get(key)?.let { return@withContext it }
-        val lang = if (russian.containsMatchIn(title)) "ru" else "en"
+        suspend fun lookup(): List<CatalogItem> {
+            val primary = if (lang == "en" || lang == "ru") return wikipedia(kind, title, lang)
+                else optional { wikipedia(kind, title, lang) }.orEmpty()
+            if (primary.isNotEmpty()) return primary
+            return wikipedia(kind, title, "en")
+        }
         val results = if (kind == Kind.BOOK) {
-            val books = optional { bookSearch(title, lang) }
-            if (books.isNullOrEmpty()) {
-                val other = wikipedia(kind, title, lang)
-                if (other.isEmpty() && books == null) error("Book catalog unavailable")
-                other
-            } else books
-        } else wikipedia(kind, title, lang)
-        results.distinctBy { it.id }.take(12).also { if (it.isNotEmpty()) cache.put(key, it) }
+            val local = async { if (lang == "ru") kotlinx.coroutines.withTimeoutOrNull(5000) { optional { api.litres(titleKey(title)).items() } } else null }
+            val wiki = async { kotlinx.coroutines.withTimeoutOrNull(3500) { optional { lookup() } } }
+            val books = kotlinx.coroutines.withTimeoutOrNull(4000) { optional { bookSearch(title, lang) } }
+            val editions = local.await()
+            val pages = wiki.await()
+            if (editions == null && books == null && pages == null) error("Book catalog unavailable")
+            if (lang == "ru") editions.orEmpty() + pages.orEmpty() + books.orEmpty()
+            else books.orEmpty() + pages.orEmpty()
+        } else lookup()
+        rankResults(results, title).also { if (it.isNotEmpty()) cache.put(key, it) }
     }
 
     private suspend fun waitForBooks() {
@@ -166,8 +184,11 @@ object Catalog {
             check(r.error == null)
             return r.query?.pages.orEmpty().sortedBy { it.index }.mapNotNull { it.toItem(kind) }
         }
-        val hits = fetch(mapOf("generator" to "prefixsearch", "gpssearch" to title, "gpslimit" to "40"))
-        if (hits.isNotEmpty() || title.length < 3) return hits
+        val hits = fetch(mapOf("generator" to "prefixsearch", "gpssearch" to title, "gpslimit" to "40",
+            "redirects" to "1"))
+        if (hits.any { it.title.equals(title, true) } || title.length < 3) {
+            return hits.sortedByDescending { it.title.equals(title, true) }
+        }
         val token = when (kind) {
             Kind.GAME -> if (lang == "ru") "игра" else "video game"
             Kind.MOVIE -> if (lang == "ru") "фильм" else "film"
@@ -175,13 +196,14 @@ object Catalog {
             Kind.CUSTOM -> ""
         }
         val plain = title.replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim()
-        if (plain.length < 3) return emptyList()
-        return fetch(mapOf("generator" to "search", "gsrsearch" to "intitle:\"$plain\" $token", "gsrlimit" to "15"))
+        if (plain.length < 3) return hits
+        val extra = optional { fetch(mapOf("generator" to "search", "gsrsearch" to "intitle:\"$plain\" $token", "gsrlimit" to "15")) }.orEmpty()
+        return (hits + extra).sortedByDescending { it.title.equals(title, true) }
     }
 
     // Additional covers are requested only inside the gallery, never while typing a new entry.
     suspend fun alternatives(query: String, hits: List<CatalogItem>): List<CatalogItem> = withContext(Dispatchers.IO) {
-        val first = hits.firstOrNull() ?: return@withContext emptyList()
+        val first = hits.firstOrNull { !it.id.startsWith("litres:") } ?: return@withContext emptyList()
         optional {
             if (first.id.startsWith("/works/")) {
                 waitForBooks()
@@ -193,7 +215,7 @@ object Catalog {
             } else {
                 val lang = if (russian.containsMatchIn(query)) "en" else "ru"
                 val site = lang + "wiki"
-                val ids = hits.take(6).joinToString("|") { it.id }
+                val ids = hits.filter { it.id.startsWith("Q") }.take(6).joinToString("|") { it.id }
                 val entities = api.entities(ids, "sitelinks", site = site)["entities"]?.jsonObject
                 val titles = entities?.values.orEmpty().mapNotNull {
                     val links = it.jsonObject["sitelinks"] as? JsonObject

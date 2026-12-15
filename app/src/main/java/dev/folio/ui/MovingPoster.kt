@@ -40,7 +40,7 @@ fun MovingPoster(entry: Entry, delay: () -> Int = { 0 }) {
             Box(Modifier.clip(Tile).background(Color.White)) { Poster(entry.copy(coverPath = entry.drawingPath)) }
         } else if (reverse) {
             Box(Modifier.fillMaxWidth().aspectRatio(.71f).clip(Tile).background(Color.White)
-                .semantics { contentDescription = "No drawing" },contentAlignment = Alignment.Center) {
+                .semantics { contentDescription = tr("No drawing") },contentAlignment = Alignment.Center) {
                 Canvas(Modifier.widthIn(max = 54.dp).fillMaxWidth(.32f).aspectRatio(1f)) {
                     val d = size.width / 22
                     drawLine(Color(0xff323235),Offset(10*d,12*d),Offset(20*d,2*d),3.6f*d,StrokeCap.Round)

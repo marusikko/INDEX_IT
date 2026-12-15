@@ -82,7 +82,7 @@ internal fun PixelTotal(count: Int, height: Dp, scroll: CountScroll) {
 private fun FilterMark(stage: Stage?) {
     if (stage != null) StageMark(stage, 13.dp)
     else {
-        val pulse = rememberInfiniteTransition(label = "All").animateFloat(.36f, 1f,
+        val pulse = rememberInfiniteTransition(label = tr("All")).animateFloat(.36f, 1f,
             infiniteRepeatable(tween(1700), RepeatMode.Reverse), label = "All pulse")
         Canvas(Modifier.size(13.dp)) { drawRect(Signal, alpha = pulse.value) }
     }
@@ -95,7 +95,7 @@ internal fun FilterButton(filter: Selection, count: Int, change: (Selection) -> 
     val tick = rememberTick()
     Box {
         Row(Modifier.height(42.dp).clip(CircleShape).background(Sheet)
-            .semantics { contentDescription = "Filter: ${filter.status?.label ?: "All"}, $count entries" }
+            .semantics { contentDescription = "Filter: ${filter.status?.label?.let(::tr) ?: "All"}, $count entries" }
             .clickable { search = filter.query.isNotEmpty(); open = true }.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             FilterMark(filter.status)
@@ -112,7 +112,7 @@ internal fun FilterButton(filter: Selection, count: Int, change: (Selection) -> 
                         }.padding(horizontal = 14.dp),verticalAlignment = Alignment.CenterVertically) {
                             FilterMark(status)
                             Spacer(Modifier.width(10.dp))
-                            Text(status?.label ?: "All",fontSize = 14.sp,color = if (filter.status == status) Signal else Ink)
+                            Text(status?.label?.let(::tr) ?: tr("All"),fontSize = 14.sp,color = if (filter.status == status) Signal else Ink)
                         }
                     }
                 }
@@ -122,20 +122,20 @@ internal fun FilterButton(filter: Selection, count: Int, change: (Selection) -> 
                         Box(Modifier.fillMaxWidth().height(47.dp).clickable {
                             change(filter.copy(order = order)); open = false
                         }.padding(start = 15.dp), contentAlignment = Alignment.CenterStart) {
-                            Text(order.label,style = Mono,color = if (order == filter.order) Signal else Ink)
+                            Text(tr(order.label),style = Mono,color = if (order == filter.order) Signal else Ink)
                         }
                     }
                 }
             }
             HorizontalDivider(color = border)
             AnimatedContent(search,label = "Search field") { expanded ->
-                if (!expanded) Tool(Symbol.SEARCH,"Search by title") { search = true }
+                if (!expanded) Tool(Symbol.SEARCH,tr("Search by title")) { search = true }
                 else {
                     val focus = remember { FocusRequester() }
                     OutlinedTextField(filter.query, { change(filter.copy(query = it)) },
                         Modifier.fillMaxWidth().padding(8.dp).focusRequester(focus), singleLine = true,shape = Tile,
-                        placeholder = { Text("Search by title") },
-                        trailingIcon = { Tool(Symbol.CLOSE, "Clear search") {
+                        placeholder = { Text(tr("Search by title")) },
+                        trailingIcon = { Tool(Symbol.CLOSE, tr("Clear search")) {
                             change(filter.copy(query = "")); search = false
                         } },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

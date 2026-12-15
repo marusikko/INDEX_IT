@@ -43,7 +43,7 @@ private fun Cover(source: Any, crop: Crop? = null, drawing: Boolean = false) {
             modifier = Modifier.matchParentSize().frame(crop),
             contentScale = if (crop == null) ContentScale.Crop else ContentScale.FillBounds,
             onError = { failed = true })
-        if (failed) Text("Image unavailable", Modifier.padding(8.dp), style = Mono, color = Muted)
+        if (failed) Text(tr("Image unavailable"), Modifier.padding(8.dp), style = Mono, color = Muted)
     }
 }
 

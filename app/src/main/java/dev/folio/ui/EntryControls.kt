@@ -39,11 +39,11 @@ fun StageMenu(stage: Stage, select: (Stage) -> Unit) {
     val tick = rememberTick()
     Box {
         Row(Modifier.heightIn(min = 44.dp).clip(Tile)
-            .clickable(role = Role.Button, onClickLabel = "Change status") { expanded = true }
+            .clickable(role = Role.Button, onClickLabel = tr("Change status")) { expanded = true }
             .padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             StageMark(stage, 15.dp)
-            AnimatedContent(stage, label = "Status", modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text(it.label, style = Mono, color = Ink)
+            AnimatedContent(stage, label = tr("Status"), modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text(tr(it.label), style = Mono, color = Ink)
             }
             Canvas(Modifier.size(9.dp)) {
                 val y = size.height * .3f
@@ -53,7 +53,7 @@ fun StageMenu(stage: Stage, select: (Stage) -> Unit) {
         }
         DropdownMenu(expanded, { expanded = false }, shape = Tile, containerColor = Sheet) {
             Stage.entries.forEach { option ->
-                DropdownMenuItem(text = { Text(option.label, color = if (option == stage) Signal else Ink) },
+                DropdownMenuItem(text = { Text(tr(option.label), color = if (option == stage) Signal else Ink) },
                     leadingIcon = { StageMark(option, 16.dp) },
                     modifier = Modifier.semantics { selected = option == stage }, onClick = {
                         expanded = false
@@ -79,7 +79,7 @@ fun Description(entry: Entry, update: (String, Boolean) -> Unit) {
     }
     val empty = draft.isEmpty()
     val style = MaterialTheme.typography.bodyLarge.copy(color = Ink, lineHeight = 24.sp)
-    val label = "Add description"
+    val label = tr("Add description")
     BasicTextField(
         value = draft,
         onValueChange = {
@@ -95,7 +95,7 @@ fun Description(entry: Entry, update: (String, Boolean) -> Unit) {
         modifier = Modifier.fillMaxWidth().onFocusChanged {
             if (focused && !it.isFocused && draft != entry.description) update(draft, true)
             focused = it.isFocused
-        }.semantics { contentDescription = "Description" },
+        }.semantics { contentDescription = tr("Description") },
         decorationBox = { input ->
             Box(Modifier.fillMaxWidth().heightIn(min = 56.dp)
                 .then(if (empty) Modifier.border(1.dp, Color(0xffdedee1), Tile) else Modifier)
@@ -121,7 +121,7 @@ fun Rating(score: Int?, onChange: (Int) -> Unit) {
         }
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Your rating", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        Text(tr("Your rating"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
         AnimatedContent(score ?: 0, transitionSpec = {
             val sign = if (targetState > initialState) 1 else -1
             (fadeIn(tween(140)) + slideInVertically(tween(180)) { it * sign }) togetherWith

@@ -42,6 +42,8 @@ class LibraryApp : Application(), coil.ImageLoaderFactory {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        language = getSharedPreferences("profile", MODE_PRIVATE).getString("language", null)
+            ?: java.util.Locale.getDefault().language.takeIf { it in languages } ?: "en"
         enableEdgeToEdge()
         setContent {
             val prefs = remember { getSharedPreferences("profile", MODE_PRIVATE) }
@@ -93,7 +95,7 @@ class MainActivity : ComponentActivity() {
                         is Effect.Removed -> if (nav.currentBackStackEntry?.arguments?.getLong("id") == event.id) {
                             nav.popBackStack()
                         }
-                        is Effect.Message -> launch { messages.showSnackbar(event.text) }
+                        is Effect.Message -> launch { messages.showSnackbar(tr(event.text)) }
                     }
                 }
             }
@@ -157,7 +159,7 @@ class MainActivity : ComponentActivity() {
                     setHaptics = {
                         haptics = it
                         prefs.edit().putBoolean("haptics", it).apply()
-                    }, busy = busy != null, export = model::export, restore = model::restore)
+                    }, busy = busy != null, export = model::export, restore = model::restore, sync = model::sync)
                 busy?.let {
                     LinearProgressIndicator(Modifier.statusBarsPadding().fillMaxWidth(), color = Signal)
                 }

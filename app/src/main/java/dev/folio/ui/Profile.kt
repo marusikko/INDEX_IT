@@ -54,11 +54,28 @@ fun rememberTick(): () -> Unit {
 fun ProfilePanel(
     visible: Boolean, dismiss: () -> Unit, count: Int, haptics: Boolean,
     theme: Appearance, chooseTheme: (Appearance) -> Unit,
-    setHaptics: (Boolean) -> Unit, busy: Boolean, export: (Uri) -> Unit, restore: (Uri) -> Unit
+    setHaptics: (Boolean) -> Unit, busy: Boolean, export: (Uri) -> Unit, restore: (Uri) -> Unit, sync: (String, Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
     var name by remember { mutableStateOf(prefs.getString("name", null) ?: "My library") }
+    val google = rememberGoogleSync(sync)
+    var showLanguages by rememberSaveable { mutableStateOf(false) }
+    if (showLanguages) AlertDialog(onDismissRequest = { showLanguages = false }, containerColor = Sheet,
+        title = { Text(tr("Language")) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for ((code, label) in languages) {
+                    Row(Modifier.fillMaxWidth().clickable {
+                        language = code
+                        prefs.edit().putString("language", code).apply()
+                        showLanguages = false
+                    }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(code == language, onClick = null, modifier = Modifier.padding(14.dp))
+                        Text(label)
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { showLanguages = false }) { Text(tr("Cancel")) } })
     var editing by rememberSaveable { mutableStateOf(false) }
     var pending by rememberSaveable { mutableStateOf<Uri?>(null) }
     val save = rememberLauncherForActivityResult(CreateDocument("application/zip")) { it?.let(export) }
@@ -67,7 +84,7 @@ fun ProfilePanel(
     AnimatedVisibility(visible, enter = fadeIn(tween(180)), exit = fadeOut(tween(220))) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .42f))
             .clickable(remember { MutableInteractionSource() }, indication = null,
-                onClickLabel = "Close profile", onClick = dismiss))
+                onClickLabel = tr("Close profile"), onClick = dismiss))
     }
     AnimatedVisibility(visible, enter = slideInVertically(tween(320)) { -it },
         exit = slideOutVertically(tween(240)) { -it }) {
@@ -109,26 +126,26 @@ fun ProfilePanel(
                 }
                 .then(gesture)
                 .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .background(Paper).semantics { paneTitle = "Profile and settings" }
+                .background(Paper).semantics { paneTitle = tr("Profile and settings") }
                 .pointerInput(Unit) { detectTapGestures { } }
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 22.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("PROFILE", Modifier.weight(1f), color = Signal, style = Mono, letterSpacing = 3.sp)
-                    Tool(Symbol.CLOSE, "Close profile", action = dismiss)
+                    Text(tr("PROFILE"), Modifier.weight(1f), color = Signal, style = Mono, letterSpacing = 3.sp)
+                    Tool(Symbol.CLOSE, tr("Close profile"), action = dismiss)
                 }
-                Row(Modifier.fillMaxWidth().clip(Tile).clickable(onClickLabel = "Edit profile name") {
+                Row(Modifier.fillMaxWidth().clip(Tile).clickable(onClickLabel = tr("Edit profile name")) {
                     editing = true
                 }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(62.dp).background(Ink, CircleShape), contentAlignment = Alignment.Center) {
-                        Text(name.take(1).uppercase(), color = Sheet, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text((if (prefs.contains("name")) name else tr(name)).take(1).uppercase(), color = Sheet, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.align(Alignment.BottomEnd).size(16.dp).background(Signal, CircleShape)
                             .border(2.dp, Paper, CircleShape))
                     }
                     Column(Modifier.padding(horizontal = 16.dp).weight(1f)) {
-                        Text(name, fontSize = 25.sp, fontWeight = FontWeight.Medium,
+                        Text(if (prefs.contains("name")) name else tr(name), fontSize = 25.sp, fontWeight = FontWeight.Medium,
                             letterSpacing = (-.7).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("$count " + if (count == 1) "entry · On device" else "entries · On device",
+                        Text(tr("On device") + " · $count",
                             color = Muted, fontSize = 14.sp)
                     }
                     ProfileIcon(MenuIcon.EDIT)
@@ -136,6 +153,7 @@ fun ProfilePanel(
                 Spacer(Modifier.height(18.dp))
                 Column(Modifier.clip(RoundedCornerShape(22.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val row = Modifier.fillMaxWidth().background(Sheet)
+                    ProfileAction(row, MenuIcon.SYNC, tr("Sync with Google account"), !busy, google)
                     Row(row.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Appearance.entries.forEach { option ->
                             val active = option == theme
@@ -163,7 +181,7 @@ fun ProfilePanel(
                                             }
                                         }
                                     }
-                                    Text(option.name, color = tint, style = Mono, fontSize = 11.sp,maxLines=1)
+                                    Text(tr(option.name), color = tint, style = Mono, fontSize = 11.sp,maxLines=1)
                                 }
                             }
                         }
@@ -171,18 +189,19 @@ fun ProfilePanel(
                     Row(row.toggleable(haptics, role = Role.Switch, onValueChange = setHaptics)
                         .padding(horizontal = 16.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
                         ProfileIcon(MenuIcon.TICKS)
-                        Text("Haptic feedback", Modifier.padding(horizontal = 12.dp).weight(1f),
+                        Text(tr("Haptic feedback"), Modifier.padding(horizontal = 12.dp).weight(1f),
                             fontWeight = FontWeight.Medium)
                         Switch(haptics, onCheckedChange = null)
                     }
-                    ProfileAction(row, MenuIcon.EXPORT, "Export library", !busy) {
+                    ProfileAction(row, MenuIcon.EXPORT, tr("Export library"), !busy) {
                         save.launch("Library-${LocalDate.now()}.zip")
                     }
-                    ProfileAction(row, MenuIcon.IMPORT, "Import library", !busy) {
+                    ProfileAction(row, MenuIcon.IMPORT, tr("Import library"), !busy) {
                         pick.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                     }
+                    ProfileAction(row, MenuIcon.LANGUAGE, tr("Language"), true) { showLanguages = true }
                 }
-                Text("ZIP backups include categories, shelf order, entries, ratings, descriptions, favorites, covers and drawings.",
+                Text(tr("ZIP backups include categories, shelf order, entries, ratings, descriptions, favorites, covers and drawings."),
                     Modifier.padding(vertical = 16.dp, horizontal = 4.dp), color = Muted,
                     fontSize = 13.sp, lineHeight = 18.sp)
                 val glow by rememberInfiniteTransition(label = "Signature").animateFloat(
@@ -200,28 +219,28 @@ fun ProfilePanel(
     if (editing) {
         var draft by rememberSaveable { mutableStateOf(name) }
         AlertDialog(onDismissRequest = { editing = false }, containerColor = Sheet,
-            title = { Text("Profile name") },
+            title = { Text(tr("Profile name")) },
             text = { OutlinedTextField(draft, { draft = it.take(40) }, singleLine = true, shape = Tile) },
             confirmButton = { Button(enabled = draft.isNotBlank(), shape = Tile, onClick = {
                 name = draft.trim()
                 prefs.edit().putString("name", name).apply()
                 editing = false
-            }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel", color = Ink) } })
+            }) { Text(tr("Save")) } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(tr("Cancel"), color = Ink) } })
     }
     pending?.let { uri ->
         AlertDialog(onDismissRequest = { pending = null }, containerColor = Sheet,
-            title = { Text("Import library?") },
-            text = { Text("Matching entries and covers will be replaced by the versions in this backup. Other entries will stay in your library.") },
+            title = { Text(tr("Import library?")) },
+            text = { Text(tr("Matching entries and covers will be replaced by the versions in this backup. Other entries will stay in your library.")) },
             confirmButton = { Button(enabled = !busy, shape = Tile, onClick = {
                 pending = null
                 restore(uri)
-            }) { Text("Import") } },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel", color = Ink) } })
+            }) { Text(tr("Import")) } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(tr("Cancel"), color = Ink) } })
     }
 }
 
-private enum class MenuIcon { EDIT, TICKS, EXPORT, IMPORT }
+private enum class MenuIcon { EDIT, TICKS, EXPORT, IMPORT, LANGUAGE, SYNC }
 
 @Composable
 private fun ProfileAction(modifier: Modifier, icon: MenuIcon, label: String, enabled: Boolean, action: () -> Unit) {
@@ -239,6 +258,17 @@ private fun ProfileIcon(icon: MenuIcon) {
         fun line(x: Int, y: Int, x2: Int, y2: Int) =
             drawLine(Ink, Offset(x*d,y*d), Offset(x2*d,y2*d), 2*d, StrokeCap.Square)
         when (icon) {
+            MenuIcon.LANGUAGE -> {
+                drawCircle(Ink,10*d,style=Stroke(1.6f*d))
+                drawOval(Ink,Offset(6*d,d),Size(10*d,20*d),style=Stroke(1.5f*d))
+                line(2,11,20,11)
+            }
+            MenuIcon.SYNC -> {
+                drawArc(Ink,145f,125f,false,Offset(2*d,2*d),Size(18*d,18*d),style=Stroke(2*d))
+                drawArc(Ink,-35f,125f,false,Offset(2*d,2*d),Size(18*d,18*d),style=Stroke(2*d))
+                line(8,0,11,2); line(11,2,9,5)
+                line(14,22,11,20); line(11,20,13,17)
+            }
             MenuIcon.EDIT -> {
                 line(5,15,16,4)
                 line(7,17,18,6)
