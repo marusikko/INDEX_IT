@@ -7,62 +7,84 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+
 @Composable
-internal fun rememberGoogleSync(sync: (String, Boolean) -> Unit): () -> Unit {
+internal fun rememberDrive(sync: (String) -> Unit, busy: Boolean): DriveToggle {
     val context = LocalContext.current
-    var step by remember { mutableStateOf("") }
-    var upload by rememberSaveable { mutableStateOf(false) }
+    val prefs = remember { context.getSharedPreferences("profile",0) }
+    var enabled by remember { mutableStateOf(prefs.getBoolean("sync",false)) }
+    var error by remember { mutableStateOf(false) }
+    var code by remember { mutableStateOf("") }
+    fun fail(e: Exception? = null) {
+        val status = (e as? com.google.android.gms.common.api.ApiException)?.statusCode
+        code = if (status != null) "$status · " + com.google.android.gms.common.api.CommonStatusCodes.getStatusCodeString(status)
+            else e?.javaClass?.simpleName.orEmpty()
+        error = true
+    }
+    var waiting by remember { mutableStateOf(false) }
     val client = remember(context) { Identity.getAuthorizationClient(context) }
     fun finish(result: AuthorizationResult) {
+        waiting = false
         val token = result.accessToken
-        if (token.isNullOrBlank()) step = "error"
+        if (token.isNullOrBlank()) fail()
         else {
-            step = ""
-            sync(token, upload)
+            enabled = true
+            prefs.edit().putBoolean("sync", true).apply()
+            sync(token)
         }
     }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
-        if (it.resultCode != Activity.RESULT_OK) step = ""
-        else try {
+        waiting = false
+        if (it.resultCode == Activity.RESULT_OK || it.data != null) try {
             finish(client.getAuthorizationResultFromIntent(it.data))
-        } catch (_: Exception) { step = "error" }
+        } catch (e: Exception) { fail(e) } else fail()
     }
-    fun authorize() {
-        step = "pending"
+    fun authorize(interactive: Boolean) {
+        if (waiting || busy) return
+        waiting = true
         val request = AuthorizationRequest.builder()
             .setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/drive.appdata"))).build()
-        client.authorize(request).addOnSuccessListener(context as Activity) { result ->
-            if (step == "pending") {
+        val task = try { client.authorize(request) } catch (e: Exception) { waiting = false; fail(e); return }
+        task.addOnSuccessListener { result ->
+            if (waiting) {
                 if (!result.hasResolution()) finish(result)
-                else try {
-                    step = ""
+                else if (interactive) try {
                     consent.launch(IntentSenderRequest.Builder(checkNotNull(result.pendingIntent)).build())
-                } catch (_: Exception) { step = "error" }
+                } catch (e: Exception) { waiting = false; fail(e) }
+                else { waiting = false; fail() }
             }
-        }.addOnFailureListener(context) { if (step == "pending") step = "error" }
+        }.addOnFailureListener { waiting = false; fail(it) }
+            .addOnCanceledListener { waiting = false; fail() }
     }
-    if (step.isNotEmpty()) AlertDialog(onDismissRequest = { step = "" }, containerColor = Sheet,
+    DisposableEffect(Unit) { onDispose { waiting=false } }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (enabled && !waiting) authorize(false)
+    }
+    if (error) AlertDialog(onDismissRequest = { error = false }, containerColor = Sheet,
         title = { Text("Google Drive") },
         text = {
-            when (step) {
-                "choose" -> Column {
-                    TextButton(onClick = { upload = true; step = "confirm" }) { Text(tr("Phone → Google Drive")) }
-                    TextButton(onClick = { upload = false; step = "confirm" }) { Text(tr("Google Drive → Phone")) }
-                }
-                "pending" -> LinearProgressIndicator()
-                "error" -> Text(tr("Google Drive authorization failed. Check account and OAuth setup."))
-                else -> Text(if (upload) tr("Replace the Google Drive backup with this library?")
-                    else tr("Matching entries and covers will be replaced by the versions in this backup. Other entries will stay in your library."))
+            Column {
+                Text(tr("Google Drive authorization failed. Check account and OAuth setup."))
+                if (code.isNotEmpty()) Text(code, style = Mono, color = Muted)
             }
         },
-        confirmButton = { if (step == "confirm") Button(onClick = { authorize() }) { Text(tr("Continue")) } },
-        dismissButton = { TextButton(onClick = { step = "" }) { Text(tr("Cancel")) } })
-    return { step = "choose" }
+        confirmButton = { TextButton(onClick = { error = false; authorize(true) }) { Text(tr("Retry")) } },
+        dismissButton = { TextButton(onClick = { error = false }) { Text(tr("Cancel")) } })
+    return DriveToggle(enabled,waiting) { checked ->
+        if (checked) authorize(true) else {
+            enabled = false
+            waiting = false
+            prefs.edit().putBoolean("sync",false).apply()
+        }
+    }
 }
+
+internal data class DriveToggle(val enabled: Boolean, val pending: Boolean, val toggle: (Boolean) -> Unit)

@@ -31,6 +31,7 @@ internal fun CategoryRail(
     categories: List<Category>, selectedId: String, onSelect: (Category) -> Unit,
     modifier: Modifier = Modifier, arrange: ((List<String>) -> Unit)? = null, setIcon: ((CategoryIcon) -> Unit)? = null
 ) {
+    val tour = LocalGuide.current
     val index = categories.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
     val position by animateFloatAsState(index.toFloat(), tween(460, easing = glide), label = "Floating selection")
     var picker by remember { mutableStateOf(false) }
@@ -98,7 +99,7 @@ internal fun CategoryRail(
                     i in destination until moving -> stride
                     else -> 0f
                 }, tween(145), label = "Tab shift")
-                Box(Modifier.weight(1f).fillMaxHeight().zIndex(if (moving == i) 1f else 0f)
+                Box(Modifier.weight(1f).fillMaxHeight().then(if (arrange != null) Modifier.guide(if (item.kind == Kind.CUSTOM) 2 else if (item.id == tour?.target) 0 else if (item.kind == Kind.BOOK) 1 else -1) else Modifier).zIndex(if (moving == i) 1f else 0f)
                     .graphicsLayer {
                         translationX = if (moving == i) delta else if (moving < 0) 0f else shift
                         scaleX = if (moving == i) 1.18f else 1f
@@ -112,14 +113,14 @@ internal fun CategoryRail(
                 }, contentAlignment = Alignment.Center) {
                     CategoryMark(item.icon, { active }, 26.dp) { motion.value }
                     if (item.kind == Kind.CUSTOM && setIcon != null) {
-                        DropdownMenu(picker, { picker = false }, shape = Tile, containerColor = Sheet) {
+                        DropdownMenu(picker, { picker = false; tour?.advance(2,3) }, shape = Tile, containerColor = Sheet) {
                             (listOf(CategoryIcon.PRISM, CategoryIcon.STEPS, CategoryIcon.CROSS) + CategoryIcon.entries.drop(3).take(5)).chunked(4).forEach { group ->
                                 Row(Modifier.padding(horizontal = 6.dp)) {
                                     group.forEach { icon ->
                                         Box(Modifier.size(50.dp).padding(2.dp).clip(Tile)
                                             .background(if (icon == item.icon) TabBlack else Paper)
                                             .semantics { contentDescription = tr(icon.label) }
-                                            .clickable { tick(); picker = false; setIcon(icon) },
+                                            .clickable { tick(); picker = false; setIcon(icon); tour?.advance(2,3) },
                                             contentAlignment = Alignment.Center) {
                                             CategoryMark(icon, { if (icon == item.icon) 1f else 0f }, accent = true)
                                         }

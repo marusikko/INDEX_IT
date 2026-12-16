@@ -71,6 +71,12 @@ private interface CatalogApi {
     @GET
     suspend fun work(@Url endpoint: String): JsonObject
 
+    @GET
+    suspend fun series(@Url endpoint: String): JsonArray
+
+    @GET("https://api.kinopoisk.dev/v1.4/movie/search")
+    suspend fun kino(@Query("query") query: String, @retrofit2.http.Header("X-API-KEY") key: String): JsonObject
+
     @GET("https://api.litres.ru/foundation/api/search?types=text_book&limit=60")
     suspend fun litres(@Query("q") query: String): LitresResponse
 
@@ -97,7 +103,7 @@ internal val catalogHttp by lazy {
         .connectTimeout(6, TimeUnit.SECONDS).followSslRedirects(false)
         .addInterceptor { chain ->
             chain.proceed(chain.request().newBuilder()
-                .header("User-Agent", "INDEX_IT/1.5 (https://github.com/marusikko/INDEX_IT)").build())
+                .header("User-Agent", "INDEX_IT/1.6 (https://github.com/marusikko/INDEX_IT)").build())
         }.build()
 }
 
@@ -128,6 +134,9 @@ object Catalog {
             .build().create(CatalogApi::class.java)
     }
     private val cache = LruCache<Pair<Kind, String>, List<CatalogItem>>(48)
+    @Volatile var kinoKey: String = ""
+        set(value) { field=value; cache.evictAll() }
+
     private val booksGate = Mutex()
     private var nextBookRequest = 0L
 
@@ -143,20 +152,25 @@ object Catalog {
         val key = kind to "$lang:" + title.lowercase()
         cache.get(key)?.let { return@withContext it }
         suspend fun lookup(): List<CatalogItem> {
-            val primary = if (lang == "en" || lang == "ru") return wikipedia(kind, title, lang)
-                else optional { wikipedia(kind, title, lang) }.orEmpty()
+            if (lang == "en" || lang == "ru") return wikipedia(kind, title, lang)
+            val primary = optional { wikipedia(kind, title, lang) }.orEmpty()
             if (primary.isNotEmpty()) return primary
             return wikipedia(kind, title, "en")
         }
+        fun url(base: String, key: String) = base.toHttpUrl().newBuilder().addQueryParameter(key,title).build().toString()
+        suspend fun apple(entity: String) = appleItems(api.work(url("https://itunes.apple.com/search?entity=$entity&limit=8","term")),entity)
         val results = if (kind == Kind.BOOK) {
+            val extras = async { withTimeoutOrNull(2700) { optional { apple("ebook") } } }
+            val google = async { withTimeoutOrNull(2700) { optional { googleItems(api.work(url("https://www.googleapis.com/books/v1/volumes?maxResults=8","q"))) } } }
             val local = async { if (lang == "ru") kotlinx.coroutines.withTimeoutOrNull(5000) { optional { api.litres(titleKey(title)).items() } } else null }
             val wiki = async { kotlinx.coroutines.withTimeoutOrNull(3500) { optional { lookup() } } }
             val books = kotlinx.coroutines.withTimeoutOrNull(4000) { optional { bookSearch(title, lang) } }
             val editions = local.await()
             val pages = wiki.await()
-            if (editions == null && books == null && pages == null) error("Book catalog unavailable")
-            if (lang == "ru") editions.orEmpty() + pages.orEmpty() + books.orEmpty()
-            else books.orEmpty() + pages.orEmpty()
+            val groups = listOfNotNull(editions, books, extras.await(), google.await(), pages)
+            check(groups.isNotEmpty())
+            (0 until (groups.maxOfOrNull { it.size } ?: 0)).flatMap { i -> groups.mapNotNull { it.getOrNull(i) } }
+                .let { rankResults(it,title) }
         } else if (kind == Kind.MOVIE) {
             val text = titleKey(title)
             suspend fun fetchScreen(base: String, path: String, provider: String): List<CatalogItem> {
@@ -164,7 +178,11 @@ object Catalog {
                 return screenItems(api.work(url.toString()), provider)
             }
             val calls: List<suspend () -> List<CatalogItem>> = listOf(
+                { if (kinoKey.isEmpty()) emptyList() else kinoItems(api.kino(title,kinoKey)) },
                 { lookup() },
+                { apple("tvSeason") },
+                { apple("movie") },
+                { withTimeoutOrNull(2200) { mazeItems(api.series(url("https://api.tvmaze.com/search/shows","q"))) }.orEmpty() },
                 { fetchScreen("https://v3.sg.media-imdb.com/suggestion/x/", "$text.json", "IMDb") },
                 { fetchScreen("https://v3-cinemeta.strem.io/catalog/movie/top/", "search=$text.json", "Cinemeta") },
                 { fetchScreen("https://v3-cinemeta.strem.io/catalog/series/top/", "search=$text.json", "Cinemeta") }

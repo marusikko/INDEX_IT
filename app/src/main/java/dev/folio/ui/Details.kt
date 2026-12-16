@@ -73,6 +73,8 @@ fun Details(
     stage: (Stage) -> Unit,
     describe: (String, Boolean) -> Unit
 ) {
+    var swipe by remember { mutableFloatStateOf(1f) }
+    val tilt = rememberTilt()
     val globalArt = LocalArtwork.current
     var drawn by rememberSaveable(entry.id) { mutableStateOf(globalArt) }
     var lastDrawing by rememberSaveable(entry.id) { mutableStateOf(entry.drawingPath) }
@@ -98,15 +100,15 @@ fun Details(
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(Modifier.padding(vertical = 14.dp).width(posterWidth).shadow(8.dp, Tile)) {
+                    Box(Modifier.padding(vertical = 14.dp).width(posterWidth).tilted(tilt).shadow(8.dp, Tile, clip = false)) {
                         CompositionLocalProvider(LocalArtwork provides drawn) {
                             Box(Modifier.pointerInput(entry.id) {
                                 var dx = 0f
                                 detectHorizontalDragGestures(
                                     onDragStart = { dx = 0f },
-                                    onDragEnd = { if (abs(dx) > 28.dp.toPx()) { tick(); drawn = !drawn } }
+                                    onDragEnd = { if (abs(dx) > 28.dp.toPx()) { tick(); swipe = if ((dx > 0) != drawn) 1f else -1f; drawn = !drawn } }
                                 ) { change, amount -> change.consume(); dx += amount }
-                            }) { MovingPoster(entry) }
+                            }) { MovingPoster(entry, direction = swipe, detail = true) }
                         }
                     }
 
@@ -130,7 +132,7 @@ fun Details(
                         modifier = Modifier.widthIn(max = this@BoxWithConstraints.maxWidth * .31f),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.weight(1f))
-                    Tool(Symbol.BRUSH, tr("Draw cover"), action = paint)
+                    Box(Modifier.guide(10)) { Tool(Symbol.BRUSH, tr("Draw cover"), action = paint) }
                     Tool(Symbol.EDIT, tr("Edit entry"), action = edit)
                     TrashButton(tr("Delete entry")) { confirming = true }
                 }
@@ -201,19 +203,20 @@ fun CreateEntry(
     existing: List<Entry>,
     original: Entry? = null
 ) {
+    val training = LocalGuide.current
     var categoryId by rememberSaveable { mutableStateOf(initialCategory) }
     val category = categories.firstOrNull { it.id == categoryId } ?: categories.first()
     val kind = category.kind
     val tick = rememberTick()
-    var title by rememberSaveable { mutableStateOf(original?.title.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf(if(training!=null) "Titanic" else original?.title.orEmpty()) }
     var description by rememberSaveable { mutableStateOf("") }
-    var year by rememberSaveable { mutableStateOf(original?.year?.takeIf { it > 0 }?.toString().orEmpty()) }
+    var year by rememberSaveable { mutableStateOf(if(training!=null) "1997" else original?.year?.takeIf { it > 0 }?.toString().orEmpty()) }
     var platform by rememberSaveable { mutableStateOf(original?.platform.orEmpty()) }
     var minutes by rememberSaveable { mutableStateOf(original?.minutes?.toString().orEmpty()) }
     var author by rememberSaveable { mutableStateOf(original?.author.orEmpty()) }
     var stage by rememberSaveable { mutableStateOf(original?.stage ?: Stage.DONE) }
     var rating by rememberSaveable { mutableStateOf(original?.rating) }
-    var cover by rememberSaveable { mutableStateOf(original?.coverPath?.let { CoverChoice(android.net.Uri.fromFile(java.io.File(it)).toString()) }) }
+    var cover by rememberSaveable { mutableStateOf((training?.poster ?: original?.coverPath)?.let { CoverChoice(android.net.Uri.fromFile(java.io.File(it)).toString()) }) }
     var selected by rememberSaveable { mutableStateOf<CatalogItem?>(null) }
     var suggest by rememberSaveable { mutableStateOf(false) }
     var fetching by remember { mutableStateOf(false) }
@@ -280,7 +283,7 @@ fun CreateEntry(
                     Text(if (original == null) tr("New entry") else tr("Edit entry"), Modifier.weight(1f).semantics { heading() },
                         fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp)
                     Button(
-                        enabled = canSave,
+                        modifier = Modifier.guide(8), enabled = canSave,
                         onClick = {
                             focus.clearFocus()
                             val prior = original?.takeIf { it.kind == kind && selected == null }
@@ -323,7 +326,7 @@ fun CreateEntry(
                             applySuggestion(hit)
                         }
                     }
-                    if (duplicate && original == null) Text(tr("Already in your library · Add will create another copy."),
+                    if (training == null && duplicate && original == null) Text(tr("Already in your library · Add will create another copy."),
                         color = Signal, fontSize = 13.sp)
                     if (fetching) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
                     Row(Modifier.fillMaxWidth().clip(Tile).dotPaper()

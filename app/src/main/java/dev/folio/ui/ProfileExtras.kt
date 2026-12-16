@@ -8,10 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.*
-import androidx.compose.animation.core.*
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.geometry.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -79,19 +76,14 @@ internal class AvatarModel(app: Application) : AndroidViewModel(app) {
 internal fun avatarModel(): AvatarModel = viewModel(LocalContext.current as ComponentActivity)
 
 @Composable
-internal fun Avatar(modifier: Modifier, fallback: @Composable () -> Unit) {
+internal fun Avatar(modifier: Modifier) {
     val model = avatarModel()
-    val angle = rememberInfiniteTransition(label = "Avatar").animateFloat(0f,360f,
-        infiniteRepeatable(tween(12500, easing = LinearEasing)),label = "Ring")
-    Box(modifier.clip(CircleShape).drawWithCache {
-        val stroke = 3.dp.toPx()
-        val brush = Brush.sweepGradient(listOf(Signal, Signal.copy(.8f), Ink.copy(.65f), Signal.copy(.45f), Signal))
-        onDrawWithContent {
-            drawContent()
-            rotate(angle.value) { drawCircle(brush, size.minDimension/2 - stroke/2, style = Stroke(stroke)) }
+    Box(modifier.clip(CircleShape).background(Sheet), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val d = size.width/36
+            drawRoundRect(Ink, Offset(14*d,8*d), Size(8*d,9*d), CornerRadius(2*d))
+            drawRoundRect(Ink, Offset(9*d,19*d), Size(18*d,9*d), CornerRadius(2*d))
         }
-    }, contentAlignment = Alignment.Center) {
-        fallback()
         model.photo?.let { AsyncImage(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
         if (model.saving) CircularProgressIndicator(Modifier.size(22.dp), color = Signal)
     }

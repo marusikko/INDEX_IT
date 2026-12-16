@@ -29,8 +29,12 @@ private val colors = listOf(0xff171719,0xff62626a,0xffb9babe,0xffffffff,
     0xff2569ec,0xff352a80,0xff944fde,0xfff367a7).map { Color(it) }
 private val widths = listOf(5f,14f,32f,70f)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PaintCover(entry: Entry, busy: Boolean, back: () -> Unit, save: (Bitmap) -> Unit) {
+    val lesson = LocalGuide.current
+    var hint by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(hint) { if(hint>=0) { delay(1800); hint = -1 } }
     val state = viewModel<DrawingState>()
     LaunchedEffect(entry.id) { state.load(entry.drawingPath) }
     var color by rememberSaveable { mutableIntStateOf(0) }
@@ -38,6 +42,7 @@ fun PaintCover(entry: Entry, busy: Boolean, back: () -> Unit, save: (Bitmap) -> 
     var erasing by rememberSaveable { mutableStateOf(false) }
     var bucket by rememberSaveable { mutableStateOf(false) }
     var clear by remember { mutableStateOf(false) }
+    LaunchedEffect(state.dirty) { if(state.dirty) lesson?.advance(12,13) }
     val locked = busy || state.working || state.touching
     var trace by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableIntStateOf(-1) }
@@ -62,10 +67,10 @@ fun PaintCover(entry: Entry, busy: Boolean, back: () -> Unit, save: (Bitmap) -> 
             Row(Modifier.fillMaxWidth().height(58.dp),verticalAlignment = Alignment.CenterVertically) {
                 Tool(Symbol.CLOSE,tr("Close canvas"),action = ::leave)
                 Text(tr("Draw cover"),Modifier.weight(1f),fontSize = 19.sp)
-                Button(enabled = bitmap != null && state.dirty && !locked,
+                Button(modifier=Modifier.guide(13), enabled = bitmap != null && state.dirty && !locked,
                     onClick = { bitmap?.let(save) }, shape = Tile) { Text(tr("Save")) }
             }
-            Box(Modifier.fillMaxWidth().weight(1f),contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().weight(1f).guide(12),contentAlignment = Alignment.Center) {
                 if (bitmap != null) {
                     DrawingCanvas(entry,state,bitmap,busy,trace,colors[color].toArgb(),widths[width],erasing,bucket)
                 } else CircularProgressIndicator()
@@ -85,19 +90,20 @@ fun PaintCover(entry: Entry, busy: Boolean, back: () -> Unit, save: (Bitmap) -> 
                     Box {
                         val active = when(i) { 2 -> erasing; 3 -> trace; 4 -> bucket; else -> menu == i }
                         val tint = if (active) Sheet else Ink
-                        Box(Modifier.size(52.dp).alpha(if (enabled) 1f else .32f).clip(CircleShape).background(if (active) Ink else Sheet)
-                            .semantics { contentDescription = label; selected = active }.clickable(enabled = enabled, role = Role.Button) {
+                        Box(Modifier.then(if (i==3) Modifier.guide(11) else Modifier).size(52.dp).alpha(if (enabled) 1f else .32f).clip(CircleShape).background(if (active) Ink else Sheet)
+                            .semantics { contentDescription = label; selected = active }.combinedClickable(role = Role.Button, onLongClick = { tick(); hint=i },onClick = {
+                                if (!enabled) return@combinedClickable
                                 tick()
                                 when (i) {
                                     2 -> { erasing = !erasing; bucket = false }
-                                    3 -> trace = !trace
+                                    3 -> { trace = !trace; lesson?.advance(11,12) }
                                     4 -> { bucket = !bucket; erasing = false }
                                     5 -> state.step(false)
                                     6 -> state.step(true)
                                     7 -> clear = true
                                     else -> menu = i
                                 }
-                            },contentAlignment = Alignment.Center) {
+                            }),contentAlignment = Alignment.Center) {
                             Canvas(Modifier.size(26.dp)) {
                                 val d = size.width/26
                                 when (i) {
@@ -140,6 +146,11 @@ fun PaintCover(entry: Entry, busy: Boolean, back: () -> Unit, save: (Bitmap) -> 
                                     }
                                 }
                             }
+                        }
+                        if (hint == i) androidx.compose.ui.window.Popup(
+                            alignment=Alignment.TopCenter,
+                            offset=IntOffset(0,with(androidx.compose.ui.platform.LocalDensity.current){(-47).dp.roundToPx()})) {
+                            Text(label,Modifier.background(Ink,Tile).padding(10.dp),color=Sheet,fontSize=14.sp)
                         }
                         if (i < 2) DropdownMenu(menu == i, { menu = -1 },shape = Tile,containerColor = Sheet) {
                             val options = if (i == 0) widths.indices else colors.indices

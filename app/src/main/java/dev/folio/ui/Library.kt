@@ -1,6 +1,7 @@
 package dev.folio.ui
 
 import android.content.Context
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.folio.data.CategoryIcon
@@ -81,6 +82,11 @@ fun Library(
     reorder: (String, List<Long>) -> Unit
 ) {
     if (!shelf.ready) return
+    var preview by remember { mutableStateOf<CollectionImage?>(null) }
+    val guide = LocalGuide.current
+    LaunchedEffect(guide) { guide?.target = if (shelf.selection.categoryId == "MOVIE") "GAME" else "MOVIE" }
+    preview?.let { SharePoster(it) { preview=null } }
+    val artMode = LocalArtwork.current
     val filter = shelf.selection
     val tabs = shelf.categories
     val pager = rememberPagerState(initialPage = shelf.selectedIndex) { tabs.size }
@@ -115,7 +121,7 @@ fun Library(
     BackHandler(enabled = editing && pendingDelete == null) { editing = false }
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("library-grid", Context.MODE_PRIVATE) }
-    var listMode by remember { mutableStateOf(preferences.getBoolean("list", false)) }
+    var listMode by remember(guide) { mutableStateOf(guide == null && preferences.getBoolean("list", false)) }
     var cellWidth by remember(preferences) { mutableFloatStateOf(preferences.getFloat("cell-width", 0f)) }
     val focus = LocalFocusManager.current
     var target by remember(pager) { mutableStateOf<Int?>(null) }
@@ -150,12 +156,23 @@ fun Library(
                     if (memory.isLowRamDevice || memory.memoryClass < 192) 1 else tabs.lastIndex
                 }
                 val active = target ?: page
+                LaunchedEffect(guide?.step) { if (guide?.sample != null) listMode=false }
                 Column(Modifier.fillMaxSize()) {
                     Toolbar(filter, listMode, short, { editing = false; profile() }, change,
-                        count, editing, { editing = false }, artwork) {
+                        count, editing, { editing = false }, artwork, {
+                            tick()
+                            val category=tabs[page]
+                            val all=shelf.all.filter { it.categoryId==category.id && it.id!=PRACTICE_ID }.ifEmpty { listOfNotNull(guide?.sample) }
+                            preview=CollectionImage(category.displayTitle(),when(filter.order) {
+                                Order.NAME -> all.sortedBy { it.title.lowercase() }
+                                Order.SCORE -> all.sortedByDescending { it.rating }
+                                else -> all
+                            },artMode)
+                        }) {
                         editing = false
                         listMode = !listMode
-                        preferences.edit().putBoolean("list",listMode).apply()
+                        guide?.advance(4,6)
+                        if (guide == null) preferences.edit().putBoolean("list",listMode).apply()
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))
                         .background(Sheet).padding(horizontal = 14.dp)) {
@@ -219,6 +236,7 @@ fun Library(
                             CategoryRail(tabs, tabs[active].id, modifier = Modifier.weight(1f, fill = false)
                                 .widthIn(max = 340.dp), arrange = arrange, setIcon = setIcon, onSelect = { selected ->
                                 tick()
+                                guide?.advance(0,1)
                                 val dest = tabs.indexOf(selected)
                                 target = dest
                                 scope.launch {
@@ -227,7 +245,7 @@ fun Library(
                                 }
                             })
                             Box(Modifier.width(56.dp), contentAlignment = Alignment.CenterEnd) {
-                                AddButton(add)
+                                Box(Modifier.guide(6)) { AddButton(add) }
                             }
                         }
                     }
@@ -261,32 +279,32 @@ private fun Modifier.resizeGrid(onStep: (Int) -> Unit) = pointerInput(Unit) {
 
 @Composable
 private fun Toolbar(filter: Selection, listMode: Boolean, short: Boolean, profile: () -> Unit,
-    change: (Selection) -> Unit, count: Int, editing: Boolean, done: () -> Unit, artwork: () -> Unit, switchLayout: () -> Unit) {
+    change: (Selection) -> Unit, count: Int, editing: Boolean, done: () -> Unit, artwork: () -> Unit, share: () -> Unit, switchLayout: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(if (short) 54.dp else 74.dp).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center) {
         Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
-            FilterButton(filter, count, change)
-            Tool(if (listMode) Symbol.GRID else Symbol.LIST, if (listMode) tr("Grid") else tr("List"), action = switchLayout)
+            Box(Modifier.guide(3)) { FilterButton(filter, count, change) }
+            Box(Modifier.guide(4)) { Tool(if (listMode) Symbol.GRID else Symbol.LIST, if (listMode) tr("Grid") else tr("List"), action = switchLayout) }
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (editing) TextButton(onClick = done) { Text(tr("Done"), color = Signal) }
                 else {
                     val drawn = LocalArtwork.current
-                    Tool(if (drawn) Symbol.DISC else Symbol.BRUSH, if (drawn) tr("Original covers") else tr("Drawn covers"),
-                        action = artwork)
+                    Box(Modifier.guide(5)) { Tool(if (drawn) Symbol.DISC else Symbol.BRUSH, if (drawn) tr("Original covers") else tr("Drawn covers"),
+                        action = artwork) }
                     IconButton(onClick = profile, modifier = Modifier.semantics { contentDescription = tr("Profile and settings") }) {
-                        Avatar(Modifier.size(36.dp)) {
-                            Spacer(Modifier.fillMaxSize().background(Sheet, CircleShape).drawBehind {
-                            val d = size.width/36
-                            drawRoundRect(Ink, Offset(14*d,8*d), Size(8*d,9*d), CornerRadius(2*d))
-                            drawRoundRect(Ink, Offset(9*d,19*d), Size(18*d,9*d), CornerRadius(2*d))
-                            })
-                        }
+                        Avatar(Modifier.size(36.dp))
                     }
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 105.dp), contentAlignment = Alignment.Center) { BrandTitle(short) }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 105.dp), contentAlignment = Alignment.Center) {
+            val guide = LocalGuide.current
+
+            Box(Modifier.heightIn(min=44.dp).guide(7).pointerInput(share) {
+                detectTapGestures(onLongPress = { share(); guide?.advance(7,14) })
+            },contentAlignment=Alignment.Center) { BrandTitle(short) }
+        }
     }
 }
 

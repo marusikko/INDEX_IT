@@ -15,11 +15,13 @@ internal object DriveBackup {
     private const val uploads = "https://www.googleapis.com/upload/drive/v3/files"
     private const val name = "INDEX_IT.zip"
 
-    fun transfer(token: String, zip: File, upload: Boolean): Boolean {
+    suspend fun transfer(token: String, zip: File, merge: suspend (Boolean) -> Boolean) {
+        var tag: String? = null
         fun <T> send(request: Request.Builder, consume: (ResponseBody) -> T): T {
             val call = client.newCall(request.header("Authorization", "Bearer $token").build())
             return call.execute().use {
                 check(it.isSuccessful)
+                tag = it.header("ETag")
                 consume(checkNotNull(it.body))
             }
         }
@@ -30,8 +32,10 @@ internal object DriveBackup {
         val id = send(Request.Builder().url(query.build())) {
             JSONObject(it.string()).getJSONArray("files").optJSONObject(0)?.getString("id")
         }
-        if (!upload) {
-            if (id == null) return false
+        var revision: String? = null
+        if (id != null) {
+            send(Request.Builder().url("$files/$id?fields=id,version")) { it.string() }
+            revision = tag
             send(Request.Builder().url("$files/$id?alt=media")) { body ->
                 zip.outputStream().use { out ->
                     val input = body.byteStream()
@@ -46,7 +50,8 @@ internal object DriveBackup {
                     }
                 }
             }
-        } else {
+        }
+        if (merge(id != null)) {
             check(zip.length() in 1..MAX_ARCHIVE)
             val media = zip.asRequestBody("application/zip".toMediaType())
             val request = if (id == null) {
@@ -54,9 +59,9 @@ internal object DriveBackup {
                 val body = MultipartBody.Builder().setType("multipart/related".toMediaType())
                     .addPart(meta.toRequestBody("application/json".toMediaType())).addPart(media).build()
                 Request.Builder().url("$uploads?uploadType=multipart").post(body)
-            } else Request.Builder().url("$uploads/$id?uploadType=media").patch(media)
+            } else Request.Builder().url("$uploads/$id?uploadType=media").header("If-Match",checkNotNull(revision ?: tag)).patch(media)
             send(request) { JSONObject(it.string()).getString("id") }
         }
-        return true
+
     }
 }

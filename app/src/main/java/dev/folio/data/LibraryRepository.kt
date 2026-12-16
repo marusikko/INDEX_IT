@@ -211,14 +211,74 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
         discard(old)
     }
 
-    suspend fun sync(token: String, upload: Boolean): Int? = withContext(Dispatchers.IO) {
+    suspend fun sync(token: String) = serialized {
         val zip = File.createTempFile("drive-", ".zip", app.cacheDir)
+        val prefs = app.getSharedPreferences("drive-base", 0)
+        val local = dao.snapshot()
+        val tabs = dao.categories()
+        val staged = mutableListOf<File>()
+        var next = emptyList<Entry>()
+        var nextTabs = tabs
+        fun enabled() = app.getSharedPreferences("profile",0).getBoolean("sync",false)
         try {
-            if (upload) exportTo(Uri.fromFile(zip))
-            if (!DriveBackup.transfer(token, zip, upload)) null
-            else if (upload) 0 else importFrom(Uri.fromFile(zip))
+            check(enabled())
+            DriveBackup.transfer(token, zip) { exists ->
+                val cloud = if (exists) zip.inputStream().use { stream ->
+                    readArchive(stream,app.cacheDir) {
+                        covers.mkdirs()
+                        File.createTempFile("cover-", ".jpg", covers).also { staged.add(it) }
+                    }
+                } else Archive(emptyList(), emptyList())
+                check(enabled())
+                val baseline = local.mapNotNull { e -> prefs.getString(e.id.toString(),null)?.let { e.id to it } }.toMap()
+                val localIds = local.mapTo(hashSetOf()) { it.id }
+                // Preserve a locally removed entry in Drive without resurrecting it on every launch.
+                val hidden = if (local.isEmpty()) emptyList() else cloud.entries.filter {
+                    it.id !in localIds && prefs.getString(it.id.toString(),null) == fingerprint(it)
+                }
+                next = reconcile(local,cloud.entries - hidden.toSet(),baseline)
+                val combined = next + hidden
+                val remoteTabs = cloud.categories
+                val useRemote = remoteTabs.isNotEmpty() && (local.isEmpty() ||
+                    (prefs.getString("tabs",null) == tabs.toString() && tabs != remoteTabs))
+                nextTabs = (if (useRemote) remoteTabs + tabs else tabs + remoteTabs).distinctBy { it.id }
+                    .mapIndexed { i, tab -> tab.copy(position=i.toLong()) }
+                if (next.isEmpty()) return@transfer false
+                val remote = cloud.entries.associateBy { it.id }
+                val changed = nextTabs != remoteTabs || combined.size != remote.size ||
+                    next.any { e -> remote[e.id]?.let(::fingerprint) != fingerprint(e) }
+                if (next != local || nextTabs != tabs) {
+                    val backup = android.util.AtomicFile(File(app.filesDir,"before-sync.zip"))
+                    val output = backup.startWrite()
+                    try {
+                        writeArchive(object : java.io.FilterOutputStream(output) {
+                            override fun write(b: ByteArray, off: Int, len: Int) = output.write(b,off,len)
+                            override fun close() = flush()
+                        },local,tabs)
+                        backup.finishWrite(output)
+                    } catch (e: Exception) { backup.failWrite(output); throw e }
+                }
+                if (changed) zip.outputStream().use { writeArchive(it,combined,nextTabs) }
+                check(enabled())
+                changed
+            }
+            if (next.isNotEmpty() && enabled()) withContext(NonCancellable) {
+                val hashes = next.associate { it.id.toString() to fingerprint(it) }
+                db.withTransaction {
+                    dao.mergeCategories(nextTabs)
+                    dao.merge(next)
+                }
+                val keep = next.flatMap { listOfNotNull(it.coverPath,it.drawingPath) }.toSet()
+                staged.removeAll { it.absolutePath in keep }
+                tabState.value = nextTabs
+                prefs.edit().apply {
+                    hashes.forEach { (id,h) -> putString(id,h) }
+                    putString("tabs",nextTabs.toString())
+                }.apply()
+            }
         } finally {
             zip.delete()
+            staged.forEach { it.delete() }
         }
     }
 

@@ -1,0 +1,170 @@
+package dev.folio.ui
+
+import android.content.*
+import android.graphics.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.*
+import androidx.core.content.FileProvider
+import coil.compose.AsyncImage
+import dev.folio.data.Entry
+import kotlinx.coroutines.*
+import java.io.File
+import kotlin.math.*
+
+internal data class CollectionImage(val name:String, val entries:List<Entry>, val drawings:Boolean)
+
+internal fun layoutFor(count:Int): Pair<Int,Int> {
+    val columns = when {
+        count <= 3 -> count.coerceAtLeast(1)
+        count <= 9 -> 3
+        count <= 24 -> 4
+        else -> ceil(sqrt(count / 4.0)).toInt().coerceAtLeast(5)
+    }
+    val rows = (count+columns-1)/columns
+    val width = min(1440, sqrt(7_500_000.0 / (.24 + rows*1.45/columns)).toInt())
+    return columns to width
+}
+
+private suspend fun render(context: Context, item: CollectionImage): File {
+    val (columns,w) = layoutFor(item.entries.size)
+    val gap = (w*.024f/columns).roundToInt().coerceAtLeast(1)
+    val margin = w/32
+    val cw = (w-2*margin-(columns-1)*gap)/columns
+    val ch = (cw/.71f).toInt()
+    val head = w/5
+    val h = head + ((item.entries.size+columns-1)/columns)*(ch+gap)+margin
+    val bitmap = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
+    try {
+        val c = Canvas(bitmap)
+        c.drawColor(0xff151517.toInt())
+        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        p.typeface = Typeface.create(Typeface.MONOSPACE,Typeface.BOLD)
+        p.color = Color.WHITE
+        p.textSize = w*.034f
+        c.drawText("INDEX_IT",margin.toFloat(),w*.077f,p)
+        p.textSize = w*.044f
+        p.textSize *= min(1f,w*.62f/p.measureText(item.name).coerceAtLeast(1f))
+        c.drawText(item.name,margin.toFloat(),w*.153f,p)
+        p.color = 0xffff493f.toInt()
+        val digits = item.entries.size.toString().padStart(2,'0')
+        val u = min(w*.022f,w*.29f/(digits.length*4))
+        digits.forEachIndexed { i,d ->
+            digitRows[d.digitToInt()].forEachIndexed { row,bits ->
+                repeat(3) { col -> if (bits.digitToInt() and (4 shr col) != 0) {
+                    val x = w-margin-(digits.length*4-1-i*4-col)*u
+                    val y = head/2+(row-2.5f)*u
+                    c.drawRect(x,y,x+u*.89f,y+u*.89f,p)
+                } }
+            }
+        }
+        item.entries.forEachIndexed { i,e ->
+            currentCoroutineContext().ensureActive()
+            val x = margin+i%columns*(cw+gap)
+            val y = head+i/columns*(ch+gap)
+            val dst = RectF(x.toFloat(),y.toFloat(),(x+cw).toFloat(),(y+ch).toFloat())
+            val path = if (item.drawings) e.drawingPath ?: e.coverPath else e.coverPath
+            val image = path?.let {
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                BitmapFactory.decodeFile(it,options)
+                options.inJustDecodeBounds=false
+                options.inSampleSize=1
+                while (options.outWidth/options.inSampleSize > cw*2 && options.outHeight/options.inSampleSize > ch*2) options.inSampleSize *= 2
+                BitmapFactory.decodeFile(it,options)
+            }
+            c.save()
+            c.clipPath(Path().apply { addRoundRect(dst,cw*.07f,cw*.07f,Path.Direction.CW) })
+            c.drawColor(if (image != null) Color.WHITE else 0xff353539.toInt())
+            if (image != null) {
+                val scale = max(cw.toFloat()/image.width,ch.toFloat()/image.height)
+                val dx = (image.width*scale-cw)/2
+                val dy = (image.height*scale-ch)/2
+                c.drawBitmap(image,null,RectF(x-dx,y-dy,x+cw+dx,y+ch+dy),p)
+                image.recycle()
+            } else {
+                p.color = 0xffed493f.toInt()
+                c.drawCircle(x+cw*.8f,y+ch*.76f,cw*.28f,p)
+                p.color = 0xff171719.toInt()
+                for (j in 0..5) c.drawRect(x.toFloat(),y+ch*(.6f+j*.06f),x+cw*.66f,y+ch*(.62f+j*.06f),p)
+                p.color = Color.WHITE
+                p.textSize = cw*.095f
+                e.title.chunked(15).take(8).forEachIndexed { j,line ->
+                    c.drawText(line,x+cw*.06f,y+ch*.3f+j*cw*.12f,p)
+                }
+            }
+            c.restore()
+        }
+        val dir = File(context.cacheDir,"posters").apply { mkdirs() }
+        dir.listFiles()?.filter { it.lastModified() < System.currentTimeMillis()-86400000 }?.forEach { it.delete() }
+        return File.createTempFile("INDEX_IT-", ".jpg",dir).also { file ->
+            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG,94,it)) }
+        }
+    } finally { bitmap.recycle() }
+}
+
+@Composable
+internal fun SharePoster(item: CollectionImage, close:()->Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var file by remember { mutableStateOf<File?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { uri ->
+        if (uri != null) scope.launch {
+            try { withContext(Dispatchers.IO) {
+                checkNotNull(context.contentResolver.openOutputStream(uri)).use { out -> file!!.inputStream().use { it.copyTo(out) } }
+            } } catch (_: Exception) { failed=true }
+        }
+    }
+    LaunchedEffect(item) {
+        if (item.entries.isNotEmpty()) try { file=withContext(Dispatchers.IO) { render(context,item) } }
+        catch (e: CancellationException) { throw e }
+        catch (_: Exception) { failed=true }
+        catch (_: OutOfMemoryError) { failed=true }
+    }
+    Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
+        Column(Modifier.fillMaxSize().background(Paper).safeDrawingPadding().padding(horizontal=16.dp).padding(bottom=62.dp),
+            horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text(item.name,Modifier.weight(1f),color=Ink,style=Mono,maxLines=1)
+                Tool(Symbol.CLOSE,tr("Close"),action=close)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
+                when {
+                    failed -> Text(tr("Image unavailable"),color=Ink)
+                    item.entries.isEmpty() -> Text(tr("Nothing here yet"),color=Ink)
+                    file == null -> CircularProgressIndicator(color=Signal)
+                    else -> {
+                        val progress = remember { Animatable(0f) }
+                        LaunchedEffect(file) { progress.animateTo(1f,tween(570)) }
+                        AsyncImage(file,item.name,Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = 1.6f-.6f*progress.value
+                            scaleY = scaleX
+                            alpha = progress.value
+                        },contentScale=ContentScale.Fit,onError={failed=true})
+                    }
+                }
+            }
+            Row(Modifier.padding(top=10.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(enabled=file!=null,onClick={save.launch("INDEX_IT.jpg")}) { Text(tr("Save")) }
+                Button(enabled=file!=null,onClick={
+                    val uri=FileProvider.getUriForFile(context,context.packageName+".posters",file!!)
+                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                        type="image/jpeg"
+                        putExtra(Intent.EXTRA_STREAM,uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    },null))
+                }) { Text(tr("Share")) }
+            }
+        }
+    }
+}

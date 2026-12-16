@@ -55,7 +55,7 @@ fun rememberTick(): () -> Unit {
 fun ProfilePanel(
     visible: Boolean, dismiss: () -> Unit, count: Int, haptics: Boolean,
     theme: Appearance, chooseTheme: (Appearance) -> Unit,
-    setHaptics: (Boolean) -> Unit, busy: Boolean, export: (Uri) -> Unit, restore: (Uri) -> Unit, sync: (String, Boolean) -> Unit
+    setHaptics: (Boolean) -> Unit, busy: Boolean, export: (Uri) -> Unit, restore: (Uri) -> Unit, sync: (String) -> Unit, tutorial: () -> Unit
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
@@ -75,7 +75,23 @@ fun ProfilePanel(
     }
     var support by rememberSaveable { mutableStateOf(false) }
     if (support) SupportDialog { support = false }
-    val google = rememberGoogleSync(sync)
+    var keyDialog by remember { mutableStateOf(false) }
+    if (keyDialog) {
+        var draft by remember { mutableStateOf(Catalog.kinoKey) }
+        AlertDialog(onDismissRequest={ keyDialog=false }, containerColor=Sheet,
+            title={ Text("Кинопоиск · API") },
+            text={ OutlinedTextField(draft,{ draft=it.trim().take(160) },singleLine=true,
+                visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                label={Text("api.kinopoisk.dev · X-API-KEY")}) },
+            confirmButton={TextButton(onClick={
+                Catalog.kinoKey=draft
+                prefs.edit().putString("kinoKey",draft).apply()
+                keyDialog=false
+            }) {Text(tr("Save"))}},
+            dismissButton={TextButton(onClick={keyDialog=false}) {Text(tr("Cancel"))}})
+    }
+    val google = rememberDrive(sync,busy)
+    val links = LocalUriHandler.current
     var showLanguages by rememberSaveable { mutableStateOf(false) }
     if (showLanguages) AlertDialog(onDismissRequest = { showLanguages = false }, containerColor = Sheet,
         title = { Text(tr("Language")) }, text = {
@@ -153,15 +169,13 @@ fun ProfilePanel(
                 Row(Modifier.fillMaxWidth().clip(Tile).clickable(onClickLabel = tr("Edit profile name")) {
                     editing = true
                 }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(62.dp).clip(CircleShape).combinedClickable(
+                    Box(Modifier.size(62.dp).combinedClickable(
                         interactionSource = remember { MutableInteractionSource() }, indication = null,
                         enabled = !avatar.saving, role = Role.Button,
                         onLongClickLabel = tr("Remove profile photo?"),
                         onLongClick = if (avatar.photo != null) ({ confirmRemoval = true }) else null,
                         onClickLabel = tr("Choose profile photo"), onClick = pickPhoto)) {
-                        Avatar(Modifier.fillMaxSize().background(Ink, CircleShape)) {
-                            Text((if (prefs.contains("name")) name else tr(name)).take(1).uppercase(), color = Sheet, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                        }
+                        Avatar(Modifier.fillMaxSize())
                     }
                     Column(Modifier.padding(horizontal = 16.dp).weight(1f)) {
                         Text(if (prefs.contains("name")) name else tr(name), fontSize = 25.sp, fontWeight = FontWeight.Medium,
@@ -171,14 +185,28 @@ fun ProfilePanel(
                     }
                     ProfileIcon(MenuIcon.EDIT)
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(12.dp))
                 Column(Modifier.clip(RoundedCornerShape(22.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val row = Modifier.fillMaxWidth().background(Sheet)
-                    ProfileAction(row, MenuIcon.SYNC, tr("Sync with Google account"), !busy, google)
+                    Row(row.toggleable(google.enabled, enabled = !busy && !google.pending, role = Role.Switch,
+                        onValueChange = google.toggle).padding(horizontal=16.dp).heightIn(min = 50.dp),
+                        verticalAlignment=Alignment.CenterVertically) {
+                        ProfileIcon(MenuIcon.SYNC)
+                        Column(Modifier.weight(1f).padding(horizontal=12.dp,vertical=5.dp)) {
+                            Text(tr("Google sync"))
+                            if (google.enabled) {
+                                val last = remember(busy) { prefs.getLong("syncTime",0) }
+                                Text(if (last==0L) tr("Not synced") else tr("Last sync")+" · "+
+                                    java.text.DateFormat.getDateTimeInstance(3,3).format(java.util.Date(last)),
+                                    color=Muted,fontSize=11.sp,lineHeight=14.sp)
+                            }
+                        }
+                        if (google.pending) CircularProgressIndicator(Modifier.size(22.dp)) else Switch(google.enabled,null)
+                    }
                     Row(row.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Appearance.entries.forEach { option ->
                             val active = option == theme
-                            Box(Modifier.weight(1f).height(46.dp).clip(Tile)
+                            Box(Modifier.weight(1f).height(39.dp).clip(Tile)
                                 .background(if (active) Ink else Paper)
                                 .clickable { chooseTheme(option) }, contentAlignment = Alignment.Center) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -208,19 +236,41 @@ fun ProfilePanel(
                         }
                     }
                     Row(row.toggleable(haptics, role = Role.Switch, onValueChange = setHaptics)
-                        .padding(horizontal = 16.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+                        .padding(horizontal = 16.dp).heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
                         ProfileIcon(MenuIcon.TICKS)
                         Text(tr("Haptic feedback"), Modifier.padding(horizontal = 12.dp).weight(1f),
                             fontWeight = FontWeight.Medium)
                         Switch(haptics, onCheckedChange = null)
                     }
-                    ProfileAction(row, MenuIcon.EXPORT, tr("Export library"), !busy) {
-                        save.launch("Library-${LocalDate.now()}.zip")
+                    Row(row.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                        val half = Modifier.weight(1f).fillMaxHeight()
+                        ProfileAction(half, MenuIcon.EXPORT, tr("Export"), !busy) {
+                            save.launch("Library-${LocalDate.now()}.zip")
+                        }
+                        VerticalDivider(Modifier.fillMaxHeight().padding(vertical = 10.dp), color = Muted.copy(.25f))
+                        ProfileAction(half, MenuIcon.IMPORT, tr("Import ZIP"), !busy) {
+                            pick.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                        }
                     }
-                    ProfileAction(row, MenuIcon.IMPORT, tr("Import library"), !busy) {
-                        pick.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                    val safety = java.io.File(context.filesDir,"before-sync.zip")
+                    if (!busy && safety.isFile) ProfileAction(row, MenuIcon.IMPORT, tr("Before sync"), true) {
+                        pending = Uri.fromFile(safety)
                     }
                     ProfileAction(row, MenuIcon.LANGUAGE, tr("Language"), true) { showLanguages = true }
+                    Row(row.clickable {
+                        try { links.openUri("https://github.com/marusikko/INDEX_IT/releases") }
+                        catch (_: IllegalArgumentException) { android.widget.Toast.makeText(context,tr("Could not open link"),0).show() }
+                    }.heightIn(min = 50.dp).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Text("↗", color = Signal, fontSize = 21.sp)
+                        Text(tr("GitHub releases"),Modifier.weight(1f).padding(start=14.dp))
+                        Text("v" + dev.folio.BuildConfig.VERSION_NAME, style=Mono, color=Muted)
+                    }
+                    Row(row.clickable { dismiss(); tutorial() }.heightIn(min = 50.dp).padding(horizontal=16.dp),
+                        verticalAlignment=Alignment.CenterVertically) {
+                        Text("▷",color=Signal,fontSize=21.sp)
+                        Text(tr("Replay tutorial"),Modifier.padding(start=14.dp))
+                    }
+                    ProfileAction(row, MenuIcon.EDIT, "Кинопоиск · API", true) { keyDialog=true }
                 }
                 val glow by rememberInfiniteTransition(label = "Signature").animateFloat(
                     0f,1f,infiniteRepeatable(tween(2200), RepeatMode.Reverse),label = "Credit")
@@ -269,7 +319,7 @@ private enum class MenuIcon { EDIT, TICKS, EXPORT, IMPORT, LANGUAGE, SYNC }
 @Composable
 private fun ProfileAction(modifier: Modifier, icon: MenuIcon, label: String, enabled: Boolean, action: () -> Unit) {
     Row(modifier.clickable(enabled = enabled, role = Role.Button, onClick = action)
-        .heightIn(min = 60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        .heightIn(min = 50.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         ProfileIcon(icon)
         Text(label, Modifier.padding(start = 12.dp), fontWeight = FontWeight.Medium, color = if (enabled) Ink else Muted)
     }

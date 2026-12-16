@@ -216,7 +216,7 @@ internal fun ShelfGrid(
                     else Modifier
                 LibraryItem(
                     entry, compact, editing, held, listMode, { ((index-grid.firstVisibleItemIndex).coerceIn(0,20))*39 },
-                    moves.graphicsLayer {
+                    moves.then(if (entry.id==PRACTICE_ID) Modifier.guide(9) else Modifier).graphicsLayer {
                         val shift = when {
                             held -> drag.translation()
                             released != null -> released.from * released.fraction.value
@@ -297,7 +297,7 @@ private fun LibraryItem(
             return@Column
         }
         Box {
-            MovingPoster(entry, delay)
+            MovingPoster(entry, delay = delay)
             androidx.compose.animation.AnimatedVisibility(
                 editing, Modifier.align(Alignment.TopEnd),
                 enter = scaleIn(initialScale = .65f) + fadeIn(), exit = scaleOut() + fadeOut()

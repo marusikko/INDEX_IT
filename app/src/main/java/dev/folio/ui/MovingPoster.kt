@@ -21,7 +21,7 @@ val SharedShelf = staticCompositionLocalOf<SharedTransitionScope?> { null }
 val ScreenMotion = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
 
 @Composable
-fun MovingPoster(entry: Entry, delay: () -> Int = { 0 }) {
+fun MovingPoster(entry: Entry, direction: Float = 1f, detail: Boolean = false, delay: () -> Int = { 0 }) {
     val scope = SharedShelf.current
     val page = ScreenMotion.current
     val modifier = if (scope != null && page != null) with(scope) {
@@ -33,8 +33,12 @@ fun MovingPoster(entry: Entry, delay: () -> Int = { 0 }) {
     val turn = animateFloatAsState(if (artwork) 1f else 0f, tween(420, delayMillis = stagger),label = "Cover flip")
     val reverse by remember(turn) { derivedStateOf { turn.value >= .5f } }
     Box(modifier.graphicsLayer {
-        cameraDistance = 16f * density
-        rotationY = 180f * (turn.value - if (turn.value >= .5f) 1f else 0f)
+        cameraDistance = if (detail) size.width * 8f else 16f * density
+        if (detail) {
+            scaleX = 1f - .095f * kotlin.math.sin(turn.value * Math.PI).toFloat()
+            scaleY = scaleX
+        }
+        rotationY = direction * 180f * (turn.value - if (turn.value >= .5f) 1f else 0f)
     }) {
         if (reverse && entry.drawingPath != null) {
             Box(Modifier.clip(Tile).background(Color.White)) { Poster(entry.copy(coverPath = entry.drawingPath)) }

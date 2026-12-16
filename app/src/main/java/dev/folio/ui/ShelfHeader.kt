@@ -35,7 +35,7 @@ internal class CountScroll(val limit: Float) : NestedScrollConnection {
         if (available.y > 0) consume(available.y) else Offset.Zero
 }
 
-private val digits = listOf("75557","26227","71747","71717","55711","74717","74757","71111","75757","75717")
+internal val digitRows = listOf("75557","26227","71747","71717","55711","74717","74757","71111","75757","75717")
 
 @Composable
 internal fun PixelTotal(count: Int, height: Dp, scroll: CountScroll) {
@@ -61,7 +61,7 @@ internal fun PixelTotal(count: Int, height: Dp, scroll: CountScroll) {
         val unit = min(size.height*.142f, size.width/(text.length*4+1))
         val left = center.x - (4*text.length-1)*unit*.5f
         text.forEachIndexed { col, digit ->
-            digits[digit.digitToInt()].forEachIndexed { row, bits ->
+            digitRows[digit.digitToInt()].forEachIndexed { row, bits ->
                 repeat(3) { x ->
                     if (bits.digitToInt() and (4 shr x) != 0) {
                         val seed = (col*79 + row*17 + x*31)%43 / 43f
@@ -90,6 +90,7 @@ private fun FilterMark(stage: Stage?) {
 
 @Composable
 internal fun FilterButton(filter: Selection, count: Int, change: (Selection) -> Unit) {
+    val guide = LocalGuide.current
     var open by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf(false) }
     val tick = rememberTick()
@@ -102,13 +103,13 @@ internal fun FilterButton(filter: Selection, count: Int, change: (Selection) -> 
             Text(count.toString(), style = Mono, fontSize = if (count > 999) 13.sp else 17.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1)
         }
-        DropdownMenu(open, { open = false }, modifier = Modifier.width(332.dp),shape = Tile, containerColor = Sheet) {
+        DropdownMenu(open, { open = false; guide?.advance(3,4) }, modifier = Modifier.width(332.dp),shape = Tile, containerColor = Sheet) {
             val border = Muted.copy(.28f)
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 Column(Modifier.weight(1.08f)) {
                     (listOf(null) + Stage.entries).forEach { status ->
                         Row(Modifier.fillMaxWidth().height(47.dp).clickable {
-                            tick(); change(filter.copy(status = status)); open = false
+                            tick(); change(filter.copy(status = status)); open = false; guide?.advance(3,4)
                         }.padding(horizontal = 14.dp),verticalAlignment = Alignment.CenterVertically) {
                             FilterMark(status)
                             Spacer(Modifier.width(10.dp))
@@ -120,7 +121,7 @@ internal fun FilterButton(filter: Selection, count: Int, change: (Selection) -> 
                 Column(Modifier.weight(1f)) {
                     Order.entries.forEach { order ->
                         Box(Modifier.fillMaxWidth().height(47.dp).clickable {
-                            change(filter.copy(order = order)); open = false
+                            change(filter.copy(order = order)); open = false; guide?.advance(3,4)
                         }.padding(start = 15.dp), contentAlignment = Alignment.CenterStart) {
                             Row(Modifier.fillMaxWidth().padding(end = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                                 val tint = if (order == filter.order) Signal else Ink
@@ -143,7 +144,7 @@ internal fun FilterButton(filter: Selection, count: Int, change: (Selection) -> 
                             change(filter.copy(query = "")); search = false
                         } },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { open = false }))
+                        keyboardActions = KeyboardActions(onSearch = { open = false; guide?.advance(3,4) }))
                     LaunchedEffect(Unit) { focus.requestFocus() }
                 }
             }
@@ -156,7 +157,7 @@ internal fun Counter(count: Int) {
     Canvas(Modifier.size((20*text.length-5).dp,25.dp)) {
         val u = size.height/5
         text.forEachIndexed { i, n ->
-            digits[n.digitToInt()].forEachIndexed { row, bits ->
+            digitRows[n.digitToInt()].forEachIndexed { row, bits ->
                 repeat(3) { col ->
                     if (bits.digitToInt() and (4 shr col) != 0)
                         drawRect(Signal, Offset((4*i+col)*u,row*u),Size(u*.86f,u*.86f))

@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         language = getSharedPreferences("profile", MODE_PRIVATE).getString("language", null)
             ?: java.util.Locale.getDefault().language.takeIf { it in languages } ?: "en"
+        Catalog.kinoKey = getSharedPreferences("profile", MODE_PRIVATE).getString("kinoKey","").orEmpty()
         enableEdgeToEdge()
         setContent {
             val prefs = remember { getSharedPreferences("profile", MODE_PRIVATE) }
@@ -65,9 +66,29 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun App(theme: Appearance, choose: (Appearance) -> Unit, model: LibraryViewModel = viewModel()) {
         val nav = rememberNavController()
-        val shelf by model.state.collectAsStateWithLifecycle()
+        val stored by model.state.collectAsStateWithLifecycle()
         val busy by model.busy.collectAsStateWithLifecycle()
         val messages = remember { SnackbarHostState() }
+        val settings = remember { getSharedPreferences("profile", MODE_PRIVATE) }
+        var teaching by rememberSaveable { mutableStateOf(!settings.getBoolean("tourDone",false)) }
+        var guide by remember { mutableStateOf(Guide()) }
+        val lesson = if (teaching) guide else null
+        val sample = lesson?.sample
+        val shelf = if (sample == null) stored else stored.copy(
+            all=listOf(sample)+stored.all, pages=stored.pages + ("MOVIE" to (listOf(sample)+stored.itemsFor("MOVIE"))))
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(lesson) {
+            if (lesson != null && lesson.step == 0 && nav.currentDestination?.route != "library") nav.popBackStack("library",false)
+            if (lesson != null) lesson.poster = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                practicePoster(cacheDir)
+            }
+        }
+        fun finishTour() {
+            settings.edit().putBoolean("tourDone",true).apply()
+            if (nav.currentDestination?.route != "library") nav.popBackStack("library",false)
+            teaching=false
+        }
+        LaunchedEffect(guide.step) { if (guide.step==14) finishTour() }
         var profile by rememberSaveable { mutableStateOf(false) }
         val prefs = remember { getSharedPreferences("profile", MODE_PRIVATE) }
         var haptics by remember { mutableStateOf(prefs.getBoolean("haptics", true)) }
@@ -99,7 +120,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        CompositionLocalProvider(LocalTicksEnabled provides haptics, LocalArtwork provides art) {
+        CompositionLocalProvider(LocalGuide provides lesson, LocalTicksEnabled provides haptics, LocalArtwork provides (if(teaching) guide.drawing else art)) {
             Box(Modifier.fillMaxSize().background(Sheet)) {
                 SharedTransitionLayout {
                 CompositionLocalProvider(SharedShelf provides this) {
@@ -112,10 +133,10 @@ class MainActivity : ComponentActivity() {
                     composable("library") {
                         CompositionLocalProvider(ScreenMotion provides this) {
                         Library(shelf, model::change, model::toggle,
-                            open = { nav.navigate("entry/$it") { launchSingleTop = true } },
+                            open = { lesson?.advance(9,10); nav.navigate("entry/$it") { launchSingleTop = true } },
                             remove = model::remove, profile = { profile = true },
-                            add = { nav.navigate("add") { launchSingleTop = true } },
-                            artwork = { showArt(!art) }, reorder = model::reorder, setIcon = model::setIcon, arrange = model::arrange, rename = model::rename)
+                            add = { lesson?.advance(6,8); nav.navigate("add") { launchSingleTop = true } },
+                            artwork = { if(lesson!=null) { lesson.drawing=true; lesson.advance(5,7) } else showArt(!art) }, reorder = model::reorder, setIcon = model::setIcon, arrange = { model.arrange(it); lesson?.advance(1,2) }, rename = model::rename)
                         }
                     }
                     composable("entry/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { route ->
@@ -125,7 +146,7 @@ class MainActivity : ComponentActivity() {
                             val category = shelf.categories.firstOrNull { it.id == entry.categoryId }
                             CompositionLocalProvider(ScreenMotion provides this) {
                             Details(entry, category?.displayTitle().orEmpty(), { nav.popBackStack() }, { model.rate(id, it) },
-                                { nav.navigate("paint/$id") { launchSingleTop = true } }, { model.remove(id) }, { nav.navigate("edit/$id") { launchSingleTop = true } },
+                                { lesson?.advance(10,11); nav.navigate("paint/$id") { launchSingleTop = true } }, { model.remove(id) }, { nav.navigate("edit/$id") { launchSingleTop = true } },
                                 { model.stage(id, it) }, { text, flush -> model.describe(id, text, flush) })
                             }
                         }
@@ -133,7 +154,19 @@ class MainActivity : ComponentActivity() {
                     composable("paint/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { route ->
                         val id = route.arguments!!.getLong("id")
                         shelf.all.firstOrNull { it.id == id }?.let { entry ->
-                            PaintCover(entry, busy != null, { nav.popBackStack() }) { model.draw(id, it) }
+                            PaintCover(entry, busy != null, { nav.popBackStack() }) { image ->
+                                if (lesson==null || id!=PRACTICE_ID) model.draw(id,image)
+                                else scope.launch {
+                                    val path = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        val out = java.io.File(cacheDir,"lesson-drawing.png")
+                                        out.outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }
+                                        out.absolutePath
+                                    }
+                                    lesson.sample=entry.copy(drawingPath=path)
+                                    nav.popBackStack("library",false)
+                                    lesson.step=5
+                                }
+                            }
                         }
                     }
                     composable("edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType }),
@@ -148,8 +181,15 @@ class MainActivity : ComponentActivity() {
                     composable("add", enterTransition = {
                         slideInVertically(tween(290)) { it / 2 } + fadeIn()
                     }, popExitTransition = { slideOutVertically(tween(230)) { it / 2 } + fadeOut() }) {
-                        if (shelf.ready) CreateEntry(shelf.selection.categoryId, shelf.categories,
-                            busy != null, { nav.popBackStack() }, model::create, shelf.all)
+                        if (shelf.ready) CreateEntry(if (lesson!=null) "MOVIE" else shelf.selection.categoryId, shelf.categories,
+                            busy != null, { nav.popBackStack() }, { entry,cover ->
+                                if (lesson==null) model.create(entry,cover) else {
+                                    lesson.sample = entry.copy(id=PRACTICE_ID,coverPath=lesson.poster)
+                                    model.change(Selection(categoryId="MOVIE"))
+                                    nav.popBackStack("library",false)
+                                    lesson.step=9
+                                }
+                            }, shelf.all)
                     }
                 }
 
@@ -158,7 +198,8 @@ class MainActivity : ComponentActivity() {
                     setHaptics = {
                         haptics = it
                         prefs.edit().putBoolean("haptics", it).apply()
-                    }, busy = busy != null, export = model::export, restore = model::restore, sync = model::sync)
+                    }, busy = busy != null, export = model::export, restore = model::restore, sync = model::sync, tutorial = { guide = Guide(); teaching = true })
+                if (teaching && shelf.ready && !profile && LocalIntro.current == null) Tutorial(guide, ::finishTour)
                 busy?.let {
                     LinearProgressIndicator(Modifier.statusBarsPadding().fillMaxWidth(), color = Signal)
                 }

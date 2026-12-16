@@ -62,6 +62,14 @@ fun Suggestions(
             Text(tr("ONLINE"), Modifier.weight(1f), color = Muted, style = Mono, letterSpacing = 2.sp)
             TextButton(onClick = dismiss) { Text(tr("Enter manually"), color = Ink) }
         }
+        if (kind == Kind.MOVIE) {
+            val handler = androidx.compose.ui.platform.LocalUriHandler.current
+            val context = androidx.compose.ui.platform.LocalContext.current
+            TextButton(onClick = {
+                try { handler.openUri("https://www.kinopoisk.ru/index.php?kp_query=" + android.net.Uri.encode(query)) }
+                catch (_: IllegalArgumentException) { android.widget.Toast.makeText(context,tr("Could not open link"),0).show() }
+            }) { Text("Кинопоиск ↗") }
+        }
         Lookup(kind, query) { results ->
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 242.dp)) {
                 items(results, key = { it.id }) { hit ->
