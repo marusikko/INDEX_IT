@@ -39,6 +39,7 @@ internal fun CategoryRail(
     var moving by remember { mutableIntStateOf(-1) }
     var delta by remember { mutableFloatStateOf(0f) }
     val select by rememberUpdatedState(onSelect)
+    val reorder by rememberUpdatedState(arrange)
     val selectedTab by rememberUpdatedState(selectedId)
     val current by rememberUpdatedState(categories)
     BoxWithConstraints(modifier.fillMaxWidth().height(58.dp).clip(CircleShape)
@@ -49,7 +50,7 @@ internal fun CategoryRail(
             .background(TabBlack, CircleShape))
         val stride = with(androidx.compose.ui.platform.LocalDensity.current) { step.toPx() }
         val destination = (moving + (delta / stride).roundToInt()).coerceIn(categories.indices)
-        Row(Modifier.pointerInput(stride, arrange != null) {
+        Row(Modifier.pointerInput(stride, arrange != null, tour) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 down.consume()
@@ -75,7 +76,8 @@ internal fun CategoryRail(
                         if (from != to) {
                             val ids = current.map { it.id }.toMutableList()
                             ids.add(to, ids.removeAt(from))
-                            arrange(ids)
+                            reorder?.invoke(ids)
+                            tour?.advance(1,2)
                             tick()
                         } else if (current[from].kind == Kind.CUSTOM) picker = true
                     }

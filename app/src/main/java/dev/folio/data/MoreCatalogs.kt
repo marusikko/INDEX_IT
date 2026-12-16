@@ -34,15 +34,6 @@ internal fun mazeItems(rows:JsonArray) = rows.mapNotNull {
         image?.str("original").https(),image?.str("medium").https(),provider="TVmaze")
 }
 
-internal fun kinoItems(root:JsonObject) = root["docs"]?.jsonArray.orEmpty().mapNotNull {
-    val row=it.jsonObject
-    val id=row.str("id")?.toLongOrNull() ?: return@mapNotNull null
-    val poster=row["poster"] as? JsonObject
-    CatalogItem("kp:$id",row.str("name") ?: row.str("alternativeName") ?: return@mapNotNull null,
-        row.str("year").yearValue(),poster?.str("url").https(),poster?.str("previewUrl").https(),
-        minutes=row.str("movieLength")?.toIntOrNull()?.takeIf { it>0 },provider="Кинопоиск")
-}
-
 internal fun steamItems(root: JsonObject): List<CatalogItem> =
     (root["items"] as? JsonArray).orEmpty().mapNotNull { item ->
         val row = item as? JsonObject ?: return@mapNotNull null

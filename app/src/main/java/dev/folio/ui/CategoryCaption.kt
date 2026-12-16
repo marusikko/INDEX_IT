@@ -73,21 +73,25 @@ internal fun SortMark(order: Order, color: Color) {
         scale(size.width/20f, pivot = Offset.Zero) {
             fun line(a:Int,b:Int,c:Int,d:Int) = drawLine(color,Offset(a.toFloat(),b.toFloat()),
                 Offset(c.toFloat(),d.toFloat()),1.55f,StrokeCap.Round)
-            if (order == Order.NAME) {
-                line(1,9,4,2); line(4,2,7,9); line(2,7,6,7)
-                line(1,12,7,12); line(7,12,1,19); line(1,19,7,19)
-            } else if (order == Order.SCORE) {
-                line(1,3,3,1); line(3,1,3,8)
-                line(6,1,9,1); line(9,1,9,8); line(9,8,6,8); line(6,8,6,1)
-                line(3,14,5,12); line(5,12,5,19); line(3,19,7,19)
-            } else {
-                line(6,12,6,4); line(10,10,10,2); line(14,10,14,4); line(18,12,18,7)
-                line(6,12,2,9); line(2,9,2,12); line(2,12,8,18)
-                line(8,18,15,18); line(15,18,18,12)
-            }
-            if (order != Order.SHELF) {
-                line(15,3,15,17); line(11,13,15,17); line(19,13,15,17)
-            }
+            sortLines(order, ::line)
         }
+    }
+}
+
+internal fun sortLines(order: Order, line: (Int,Int,Int,Int) -> Unit) {
+    if (order == Order.NAME) {
+        line(1,9,4,2); line(4,2,7,9); line(2,7,6,7)
+        line(1,12,7,12); line(7,12,1,19); line(1,19,7,19)
+    } else if (order == Order.SCORE) {
+        line(1,3,3,1); line(3,1,3,8)
+        line(6,1,9,1); line(9,1,9,8); line(9,8,6,8); line(6,8,6,1)
+        line(3,14,5,12); line(5,12,5,19); line(3,19,7,19)
+    } else {
+        line(6,12,6,4); line(10,10,10,2); line(14,10,14,4); line(18,12,18,7)
+        line(6,12,2,9); line(2,9,2,12); line(2,12,8,18)
+        line(8,18,15,18); line(15,18,18,12)
+    }
+    if (order != Order.SHELF) {
+        line(15,3,15,17); line(11,13,15,17); line(19,13,15,17)
     }
 }

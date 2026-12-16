@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         language = getSharedPreferences("profile", MODE_PRIVATE).getString("language", null)
             ?: java.util.Locale.getDefault().language.takeIf { it in languages } ?: "en"
-        Catalog.kinoKey = getSharedPreferences("profile", MODE_PRIVATE).getString("kinoKey","").orEmpty()
+        getSharedPreferences("profile", MODE_PRIVATE).edit().remove("kinoKey").apply()
         enableEdgeToEdge()
         setContent {
             val prefs = remember { getSharedPreferences("profile", MODE_PRIVATE) }
@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
                             open = { lesson?.advance(9,10); nav.navigate("entry/$it") { launchSingleTop = true } },
                             remove = model::remove, profile = { profile = true },
                             add = { lesson?.advance(6,8); nav.navigate("add") { launchSingleTop = true } },
-                            artwork = { if(lesson!=null) { lesson.drawing=true; lesson.advance(5,7) } else showArt(!art) }, reorder = model::reorder, setIcon = model::setIcon, arrange = { model.arrange(it); lesson?.advance(1,2) }, rename = model::rename)
+                            artwork = { if(lesson!=null) { lesson.drawing=true; lesson.advance(5,7) } else showArt(!art) }, reorder = model::reorder, setIcon = model::setIcon, arrange = model::arrange, rename = model::rename)
                         }
                     }
                     composable("entry/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { route ->

@@ -138,7 +138,18 @@ internal fun CategoryMark(icon: CategoryIcon, tint: () -> Float, side: Dp = 24.d
                     drawRect(base,Offset(spine+.5f,3.5f),Size(width-2f,17f))
                     if (flap > 0f) {
                         drawRoundRect(ink,Offset(spine,2f),Size(flap,20f),CornerRadius(1f))
-                        drawRect(red,Offset(spine+flap*.15f,2f),Size(flap*.85f,20f))
+                        drawRect(red,Offset(spine+flap*.15f,2f),Size(flap*.85f,16f))
+                        // Recessed page edges, spine seam and a notched ribbon read in monochrome.
+                        drawRoundRect(base, Offset(spine+flap*.1f,18f), Size(flap*.9f,2.4f), CornerRadius(1f))
+                        drawRect(base, Offset(spine+flap*.16f,3f), Size(flap*.075f,14f))
+                        drawPath(Path().apply {
+                            moveTo(spine+flap*.61f,2f)
+                            lineTo(spine+flap*.61f,10f)
+                            lineTo(spine+flap*.73f,8f)
+                            lineTo(spine+flap*.85f,10f)
+                            lineTo(spine+flap*.85f,2f)
+                            close()
+                        },base)
                     } else {
                         drawRect(red,Offset(spine+flap,2f),Size(-flap,20f))
                         drawRect(base,Offset(spine+flap*.85f,3.5f),Size(-flap*.8f,17f))

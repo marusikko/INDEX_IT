@@ -22,7 +22,8 @@ import kotlinx.coroutines.*
 import java.io.File
 import kotlin.math.*
 
-internal data class CollectionImage(val name:String, val entries:List<Entry>, val drawings:Boolean)
+internal data class CollectionImage(val name:String, val entries:List<Entry>, val drawings:Boolean,
+    val status:String, val order:Order, val favorites:Boolean)
 
 internal fun layoutFor(count:Int): Pair<Int,Int> {
     val columns = when {
@@ -53,11 +54,44 @@ private suspend fun render(context: Context, item: CollectionImage): File {
         p.color = Color.WHITE
         p.textSize = w*.034f
         c.drawText("INDEX_IT",margin.toFloat(),w*.077f,p)
-        p.textSize = w*.044f
-        p.textSize *= min(1f,w*.62f/p.measureText(item.name).coerceAtLeast(1f))
-        c.drawText(item.name,margin.toFloat(),w*.153f,p)
-        p.color = 0xffff493f.toInt()
         val digits = item.entries.size.toString().padStart(2,'0')
+        val baseline = w*.153f
+        val iconCount = (if (item.order != Order.SHELF) 1 else 0) + (if (item.favorites) 1 else 0)
+        p.textSize = w*.032f
+        val labelWidth = p.measureText(item.status)
+        val available = w*(.62f - .053f*iconCount)
+        val scale = min(1f,available/(labelWidth+w*.26f))
+        val nameWidth = available - labelWidth*scale
+        p.textSize = w*.044f
+        p.textSize *= min(1f,nameWidth/p.measureText(item.name).coerceAtLeast(1f))
+        c.drawText(item.name,margin.toFloat(),baseline,p)
+        var xMark = margin + p.measureText(item.name) + w*.021f
+        p.textSize = w*.032f*scale
+        p.color = 0xffcacacd.toInt()
+        c.drawText(item.status,xMark,baseline,p)
+        xMark += p.measureText(item.status) + w*.013f
+        val unit = w*.0019f
+        if (item.order != Order.SHELF) {
+            c.save()
+            c.translate(xMark,baseline-unit*17)
+            c.scale(unit,unit)
+            p.strokeWidth = 1.55f
+            p.strokeCap = Paint.Cap.ROUND
+            sortLines(item.order) { a,b,d,e -> c.drawLine(a.toFloat(),b.toFloat(),d.toFloat(),e.toFloat(),p) }
+            c.restore()
+            xMark += w*.053f
+        }
+        p.color = 0xffff493f.toInt()
+        if (item.favorites) {
+            c.drawPath(Path().apply {
+                moveTo(xMark,baseline-17*unit)
+                rLineTo(14*unit,0f)
+                rLineTo(0f,20*unit)
+                rLineTo(-7*unit,-5*unit)
+                rLineTo(-7*unit,5*unit)
+                close()
+            },p)
+        }
         val u = min(w*.022f,w*.29f/(digits.length*4))
         digits.forEachIndexed { i,d ->
             digitRows[d.digitToInt()].forEachIndexed { row,bits ->

@@ -75,21 +75,6 @@ fun ProfilePanel(
     }
     var support by rememberSaveable { mutableStateOf(false) }
     if (support) SupportDialog { support = false }
-    var keyDialog by remember { mutableStateOf(false) }
-    if (keyDialog) {
-        var draft by remember { mutableStateOf(Catalog.kinoKey) }
-        AlertDialog(onDismissRequest={ keyDialog=false }, containerColor=Sheet,
-            title={ Text("Кинопоиск · API") },
-            text={ OutlinedTextField(draft,{ draft=it.trim().take(160) },singleLine=true,
-                visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                label={Text("api.kinopoisk.dev · X-API-KEY")}) },
-            confirmButton={TextButton(onClick={
-                Catalog.kinoKey=draft
-                prefs.edit().putString("kinoKey",draft).apply()
-                keyDialog=false
-            }) {Text(tr("Save"))}},
-            dismissButton={TextButton(onClick={keyDialog=false}) {Text(tr("Cancel"))}})
-    }
     val google = rememberDrive(sync,busy)
     val links = LocalUriHandler.current
     var showLanguages by rememberSaveable { mutableStateOf(false) }
@@ -270,7 +255,6 @@ fun ProfilePanel(
                         Text("▷",color=Signal,fontSize=21.sp)
                         Text(tr("Replay tutorial"),Modifier.padding(start=14.dp))
                     }
-                    ProfileAction(row, MenuIcon.EDIT, "Кинопоиск · API", true) { keyDialog=true }
                 }
                 val glow by rememberInfiniteTransition(label = "Signature").animateFloat(
                     0f,1f,infiniteRepeatable(tween(2200), RepeatMode.Reverse),label = "Credit")

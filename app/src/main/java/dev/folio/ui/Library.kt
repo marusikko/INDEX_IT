@@ -164,7 +164,8 @@ fun Library(
                             val category=tabs[page]
                             val visible = shelf.itemsFor(category.id).filterNot { it.id == PRACTICE_ID }
                             preview = CollectionImage(category.displayTitle(),
-                                visible.ifEmpty { listOfNotNull(guide?.sample) }, artMode)
+                                visible.ifEmpty { listOfNotNull(guide?.sample) }, artMode,
+                                tr(filter.status?.label ?: "All"), filter.order, filter.favorites)
                         }) {
                         editing = false
                         listMode = !listMode

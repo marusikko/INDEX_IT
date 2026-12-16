@@ -74,9 +74,6 @@ private interface CatalogApi {
     @GET
     suspend fun series(@Url endpoint: String): JsonArray
 
-    @GET("https://api.kinopoisk.dev/v1.4/movie/search")
-    suspend fun kino(@Query("query") query: String, @retrofit2.http.Header("X-API-KEY") key: String): JsonObject
-
     @GET("https://api.litres.ru/foundation/api/search?types=text_book&limit=60")
     suspend fun litres(@Query("q") query: String): LitresResponse
 
@@ -134,8 +131,6 @@ object Catalog {
             .build().create(CatalogApi::class.java)
     }
     private val cache = LruCache<Pair<Kind, String>, List<CatalogItem>>(48)
-    @Volatile var kinoKey: String = ""
-        set(value) { field=value; cache.evictAll() }
 
     private val booksGate = Mutex()
     private var nextBookRequest = 0L
@@ -178,7 +173,6 @@ object Catalog {
                 return screenItems(api.work(url.toString()), provider)
             }
             val calls: List<suspend () -> List<CatalogItem>> = listOf(
-                { if (kinoKey.isEmpty()) emptyList() else kinoItems(api.kino(title,kinoKey)) },
                 { lookup() },
                 { apple("tvSeason") },
                 { apple("movie") },
