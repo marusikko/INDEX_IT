@@ -162,12 +162,9 @@ fun Library(
                         count, editing, { editing = false }, artwork, {
                             tick()
                             val category=tabs[page]
-                            val all=shelf.all.filter { it.categoryId==category.id && it.id!=PRACTICE_ID }.ifEmpty { listOfNotNull(guide?.sample) }
-                            preview=CollectionImage(category.displayTitle(),when(filter.order) {
-                                Order.NAME -> all.sortedBy { it.title.lowercase() }
-                                Order.SCORE -> all.sortedByDescending { it.rating }
-                                else -> all
-                            },artMode)
+                            val visible = shelf.itemsFor(category.id).filterNot { it.id == PRACTICE_ID }
+                            preview = CollectionImage(category.displayTitle(),
+                                visible.ifEmpty { listOfNotNull(guide?.sample) }, artMode)
                         }) {
                         editing = false
                         listMode = !listMode
@@ -301,8 +298,27 @@ private fun Toolbar(filter: Selection, listMode: Boolean, short: Boolean, profil
         Box(Modifier.fillMaxWidth().padding(horizontal = 105.dp), contentAlignment = Alignment.Center) {
             val guide = LocalGuide.current
 
-            Box(Modifier.heightIn(min=44.dp).guide(7).pointerInput(share) {
-                detectTapGestures(onLongPress = { share(); guide?.advance(7,14) })
+            val onShare by rememberUpdatedState(share)
+            var holding by remember { mutableStateOf(false) }
+            val progress = remember { Animatable(0f) }
+            val duration = androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis.toInt()
+            LaunchedEffect(holding) {
+                progress.snapTo(0f)
+                if (holding) progress.animateTo(1f, tween(duration, easing = LinearEasing))
+            }
+            Box(Modifier.heightIn(min=44.dp).guide(7).pointerInput(guide) {
+                detectTapGestures(
+                    onPress = {
+                        holding = true
+                        try { tryAwaitRelease() } finally { holding = false }
+                    },
+                    onLongPress = { holding = false; onShare(); guide?.advance(7,14) }
+                )
+            }.graphicsLayer {
+                val t = progress.value
+                val shake = kotlin.math.sin((2f*t + 3f*t*t)*6.2831855f) * t
+                rotationZ = 3f * shake
+                translationX = 2.dp.toPx() * shake
             },contentAlignment=Alignment.Center) { BrandTitle(short) }
         }
     }

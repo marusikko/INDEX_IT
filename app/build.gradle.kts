@@ -14,8 +14,8 @@ android {
         applicationId = "dev.folio.library"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.6"
+        versionCode = 20
+        versionName = "1.6.1"
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {

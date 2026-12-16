@@ -9,7 +9,7 @@ A personal media library for Android 8.0 and later. Track games, films, books an
 - Open a title to rate it or draw a cover. Use two fingers to zoom and pan. The brush on the library screen switches between original and hand-drawn covers.
 - Open the profile to change the theme, configure haptics, or export and import ZIP backups. Backups include personal notes and images. Keep them private.
 
-Online title and cover searches send queries to Wikipedia, Wikidata and Open Library. Manual entry works offline.
+Online title and cover searches send queries to external catalogs including Steam, GOG, Wikipedia, Wikidata and Open Library. Manual entry works offline.
 
 ## Build
 

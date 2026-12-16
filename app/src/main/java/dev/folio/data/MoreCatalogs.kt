@@ -42,3 +42,34 @@ internal fun kinoItems(root:JsonObject) = root["docs"]?.jsonArray.orEmpty().mapN
         row.str("year").yearValue(),poster?.str("url").https(),poster?.str("previewUrl").https(),
         minutes=row.str("movieLength")?.toIntOrNull()?.takeIf { it>0 },provider="Кинопоиск")
 }
+
+internal fun steamItems(root: JsonObject): List<CatalogItem> =
+    (root["items"] as? JsonArray).orEmpty().mapNotNull { item ->
+        val row = item as? JsonObject ?: return@mapNotNull null
+        val id = row.str("id")?.toLongOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
+        if (row.str("type") != "app") return@mapNotNull null
+        val systems = row["platforms"] as? JsonObject
+        val platforms = mapOf("windows" to "PC", "mac" to "macOS", "linux" to "Linux")
+            .filterKeys { systems?.str(it) == "true" }.values.toList()
+        CatalogItem("steam:$id", row.str("name") ?: return@mapNotNull null, null,
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/$id/library_600x900.jpg",
+            platforms = platforms, provider = "Steam")
+    }
+
+internal fun gogItems(root: JsonObject): List<CatalogItem> =
+    (root["products"] as? JsonArray).orEmpty().mapNotNull { item ->
+        val row = item as? JsonObject ?: return@mapNotNull null
+        val id = row.str("id")?.toLongOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
+        val systems = (row["operatingSystems"] as? JsonArray).orEmpty().mapNotNull {
+            when ((it as? JsonPrimitive)?.content) {
+                "windows" -> "PC"
+                "osx" -> "macOS"
+                "linux" -> "Linux"
+                else -> null
+            }
+        }
+        CatalogItem("gog:$id", row.str("title") ?: return@mapNotNull null, row.str("releaseDate").yearValue(),
+            (row.str("coverVertical") ?: row.str("coverHorizontal")).https(),
+            creator = (row["developers"] as? JsonArray)?.joinToString { it.jsonPrimitive.content }?.take(256),
+            platforms = systems, provider = "GOG")
+    }

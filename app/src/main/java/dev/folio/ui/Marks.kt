@@ -130,16 +130,20 @@ internal fun CategoryMark(icon: CategoryIcon, tint: () -> Float, side: Dp = 24.d
                 }
                 CategoryIcon.BOOK -> {
                     val open = wave * wave
-                    val spine = 6f + 6f * open
-                    val edge = 20f + 2f * open
-                    drawRoundRect(ink, Offset(spine-2f,2f), Size(edge-spine+2f,20f), CornerRadius(1f))
-                    drawRect(lerp(red, ink, open),Offset(spine+1,2f), Size(edge-spine-1,15f))
-                    drawRect(base,Offset(spine+1,18f),Size(edge-spine-1,2f))
-                    val left = spine - 10f*open
-                    if (open > .01f) {
-                        drawRect(red, Offset(left,2f), Size(spine-left,20f))
-                        drawLine(base, Offset(spine,2f),Offset(spine,22f),1f)
+                    val spine = 4f + 8f * open
+                    val width = 16f - 6f * open
+                    val flap = width * kotlin.math.cos(PI * open).toFloat()
+                    // Front board swings around the spine. The page block stays within the binding.
+                    drawRoundRect(ink, Offset(spine,2f), Size(width,20f), CornerRadius(1f))
+                    drawRect(base,Offset(spine+.5f,3.5f),Size(width-2f,17f))
+                    if (flap > 0f) {
+                        drawRoundRect(ink,Offset(spine,2f),Size(flap,20f),CornerRadius(1f))
+                        drawRect(red,Offset(spine+flap*.15f,2f),Size(flap*.85f,20f))
+                    } else {
+                        drawRect(red,Offset(spine+flap,2f),Size(-flap,20f))
+                        drawRect(base,Offset(spine+flap*.85f,3.5f),Size(-flap*.8f,17f))
                     }
+                    drawLine(ink,Offset(spine+.5f,2f),Offset(spine+.5f,22f),1f)
                 }
                 CategoryIcon.PRISM -> rotate(45f, Offset(12f,12f)) {
                     bar(ink,4,4,16,16); bar(base,8,8,8,8); bar(red,12,4,8,8)

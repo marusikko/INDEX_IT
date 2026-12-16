@@ -191,6 +191,18 @@ object Catalog {
                 .awaitAll().filterNotNull()
             check(groups.isNotEmpty())
             combineScreens(groups, title)
+        } else if (kind == Kind.GAME) {
+            val language = mapOf("ru" to "russian", "es" to "spanish", "fr" to "french",
+                "de" to "german", "pt" to "brazilian", "ja" to "japanese", "zh" to "schinese")[lang] ?: "english"
+            val calls: List<suspend () -> List<CatalogItem>> = listOf(
+                { steamItems(api.work(url("https://store.steampowered.com/api/storesearch/?l=$language&cc=us","term"))) },
+                { gogItems(api.work(url("https://catalog.gog.com/v1/catalog?limit=10&productType=in:game","query"))) },
+                { lookup() }
+            )
+            val groups = calls.map { call -> async { withTimeoutOrNull(3200) { optional(call) } } }
+                .awaitAll().filterNotNull()
+            check(groups.isNotEmpty())
+            (0 until (groups.maxOfOrNull { it.size } ?: 0)).flatMap { i -> groups.mapNotNull { it.getOrNull(i) } }
         } else lookup()
         rankResults(results, title).also { if (it.isNotEmpty()) cache.put(key, it) }
     }

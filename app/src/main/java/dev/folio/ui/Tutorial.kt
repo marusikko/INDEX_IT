@@ -39,7 +39,7 @@ private val tips = listOf(
     "Tap here to switch between covers and a list with ratings.",
     "Tap here to switch between original and drawn covers.",
     "Tap + to create an entry. Enter a title, choose a status and save.",
-    "Hold INDEX_IT to preview and share every cover in this category."
+    "Hold INDEX_IT to preview and share the covers matching your filters."
 )
 
 internal const val PRACTICE_ID = -1997L
