@@ -74,8 +74,13 @@ class MainActivity : ComponentActivity() {
         var guide by remember { mutableStateOf(Guide()) }
         val lesson = if (teaching) guide else null
         val sample = lesson?.sample
-        val shelf = if (sample == null) stored else stored.copy(
-            all=listOf(sample)+stored.all, pages=stored.pages + ("MOVIE" to (listOf(sample)+stored.itemsFor("MOVIE"))))
+        val shelf by rememberUpdatedState(if (lesson == null) stored else {
+            val f = lesson.selection
+            val items = listOfNotNull(sample) + stored.all
+            stored.copy(selection=f, categories=lesson.tabs, all=items, pages=items.filter {
+                (f.status == null || it.stage == f.status) && (!f.favorites || it.favorite) && it.title.contains(f.query,true)
+            }.groupBy { it.categoryId })
+        })
         val scope = rememberCoroutineScope()
         LaunchedEffect(lesson) {
             if (lesson != null && lesson.step == 0 && nav.currentDestination?.route != "library") nav.popBackStack("library",false)
@@ -132,11 +137,19 @@ class MainActivity : ComponentActivity() {
                 ) {
                     composable("library") {
                         CompositionLocalProvider(ScreenMotion provides this) {
-                        Library(shelf, model::change, model::toggle,
+                        val liveShelf = if (lesson == null) model.state.collectAsState().value else shelf
+                        key(liveShelf.categories.map { it.id }) {
+                        Library(liveShelf, { if (lesson == null) model.change(it) else lesson.selection = it }, model::toggle,
                             open = { lesson?.advance(9,10); nav.navigate("entry/$it") { launchSingleTop = true } },
                             remove = model::remove, profile = { profile = true },
                             add = { lesson?.advance(6,8); nav.navigate("add") { launchSingleTop = true } },
-                            artwork = { if(lesson!=null) { lesson.drawing=true; lesson.advance(5,7) } else showArt(!art) }, reorder = model::reorder, setIcon = model::setIcon, arrange = model::arrange, rename = model::rename)
+                            artwork = { if(lesson!=null) { lesson.drawing=true; lesson.advance(5,7) } else showArt(!art) }, reorder = model::reorder, setIcon = { id,icon ->
+                                if (lesson == null) model.setIcon(id,icon)
+                                else lesson.tabs = lesson.tabs.map { if (it.id == id) it.copy(icon=icon) else it }
+                            }, arrange = { ids ->
+                                if (lesson == null) model.arrange(ids) else lesson.tabs = lesson.tabs.withTabs(ids)
+                            }, rename = model::rename, addTab = model::addTab, removeTab = model::removeTab, purgeTab = model::purgeTab)
+                        }
                         }
                     }
                     composable("entry/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { route ->
@@ -185,7 +198,7 @@ class MainActivity : ComponentActivity() {
                             busy != null, { nav.popBackStack() }, { entry,cover ->
                                 if (lesson==null) model.create(entry,cover) else {
                                     lesson.sample = entry.copy(id=PRACTICE_ID,coverPath=lesson.poster)
-                                    model.change(Selection(categoryId="MOVIE"))
+                                    lesson.selection = Selection(categoryId="MOVIE")
                                     nav.popBackStack("library",false)
                                     lesson.step=9
                                 }

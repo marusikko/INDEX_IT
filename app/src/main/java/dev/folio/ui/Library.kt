@@ -77,8 +77,9 @@ fun Library(
     profile: () -> Unit,
     add: () -> Unit,
     artwork: () -> Unit,
-    arrange: (List<String>) -> Unit, rename: (String) -> Unit,
-    setIcon: (CategoryIcon) -> Unit,
+    arrange: (List<String>) -> Unit, rename: (String,String) -> Unit,
+    addTab: (String?) -> Unit, removeTab: (String) -> Unit, purgeTab: (String) -> Unit,
+    setIcon: (String,CategoryIcon) -> Unit,
     reorder: (String, List<Long>) -> Unit
 ) {
     if (!shelf.ready) return
@@ -89,12 +90,13 @@ fun Library(
     val artMode = LocalArtwork.current
     val filter = shelf.selection
     val tabs = shelf.categories
-    val pager = rememberPagerState(initialPage = shelf.selectedIndex) { tabs.size }
+    val tabIds = tabs.map { it.id }
+    val pager = key(tabIds) { rememberPagerState(initialPage = shelf.selectedIndex) { tabIds.size } }
     val scope = rememberCoroutineScope()
     val tick = rememberTick()
     var editing by remember(filter.categoryId, filter.order, filter.query, filter.favorites, filter.status) { mutableStateOf(false) }
     val onPageChange by rememberUpdatedState { page: Int ->
-        val selected = tabs[page]
+        val selected = tabs[page.coerceIn(tabs.indices)]
         if (selected.id != filter.categoryId) {
             change(filter.copy(categoryId = selected.id))
         }
@@ -150,12 +152,12 @@ fun Library(
                 val scrolls = remember(pixels, tabs.map { it.id }, filter.status, filter.query, filter.favorites, filter.order) {
                     List(tabs.size) { CountScroll(pixels) }
                 }
-                // Only four fixed tabs. Keep their lazy viewports ready on phones with enough RAM.
+                // Keep their lazy viewports ready on phones with enough RAM.
                 val neighbors = remember(context, tabs.size) {
                     val memory = context.getSystemService(android.app.ActivityManager::class.java)
-                    if (memory.isLowRamDevice || memory.memoryClass < 192) 1 else tabs.lastIndex
+                    if (memory.isLowRamDevice || memory.memoryClass < 192) minOf(1,tabs.lastIndex) else tabs.lastIndex
                 }
-                val active = target ?: page
+                val active = target?.takeIf { it in tabs.indices } ?: page
                 LaunchedEffect(guide?.step) { if (guide?.sample != null) listMode=false }
                 Column(Modifier.fillMaxSize()) {
                     Toolbar(filter, listMode, short, { editing = false; profile() }, change,
@@ -165,7 +167,7 @@ fun Library(
                             val visible = shelf.itemsFor(category.id).filterNot { it.id == PRACTICE_ID }
                             preview = CollectionImage(category.displayTitle(),
                                 visible.ifEmpty { listOfNotNull(guide?.sample) }, artMode,
-                                tr(filter.status?.label ?: "All"), filter.order, filter.favorites)
+                                tr(filter.status?.label ?: "All"), filter.order, filter.favorites, listMode)
                         }) {
                         editing = false
                         listMode = !listMode
@@ -175,11 +177,12 @@ fun Library(
                     Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))
                         .background(Sheet).padding(horizontal = 14.dp)) {
                     PixelTotal(count, totalHeight - 26.dp, scrolls[page])
-                    CategoryCaption(tabs[page], totalHeight, scrolls[page], rename)
+                    CategoryCaption(tabs[page], totalHeight, scrolls[page]) { rename(tabs[page].id,it) }
+                    key(tabIds) {
                     HorizontalPager(
                         state = pager,
                         beyondViewportPageCount = neighbors,
-                        key = { tabs[it].id },
+                        key = { tabIds[it] },
                         userScrollEnabled = !editing,
                         modifier = Modifier.fillMaxSize()
                             .offset { IntOffset(0, (pixels - scrolls[page].hidden).roundToInt()) }
@@ -222,6 +225,7 @@ fun Library(
                         }
                     }
                     }
+                    }
                     if (!editing) {
                         Row(Modifier.fillMaxWidth().height(if (short) 62.dp else 82.dp)
                             .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
@@ -232,7 +236,8 @@ fun Library(
                                 }
                             }
                             CategoryRail(tabs, tabs[active].id, modifier = Modifier.weight(1f, fill = false)
-                                .widthIn(max = 340.dp), arrange = arrange, setIcon = setIcon, onSelect = { selected ->
+                                .widthIn(max = (minOf(4,tabs.size+1)*64+10).dp), arrange = arrange, setIcon = setIcon,
+                                archived = shelf.archived, addTab = addTab, removeTab = removeTab, purgeTab = purgeTab, onSelect = { selected ->
                                 tick()
                                 guide?.advance(0,1)
                                 val dest = tabs.indexOf(selected)

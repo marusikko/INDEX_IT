@@ -23,7 +23,7 @@ import java.io.File
 import kotlin.math.*
 
 internal data class CollectionImage(val name:String, val entries:List<Entry>, val drawings:Boolean,
-    val status:String, val order:Order, val favorites:Boolean)
+    val status:String, val order:Order, val favorites:Boolean, val listMode:Boolean)
 
 internal fun layoutFor(count:Int): Pair<Int,Int> {
     val columns = when {
@@ -38,16 +38,29 @@ internal fun layoutFor(count:Int): Pair<Int,Int> {
 }
 
 private suspend fun render(context: Context, item: CollectionImage): File {
-    val (columns,w) = layoutFor(item.entries.size)
+    val (columns,gridWidth) = layoutFor(item.entries.size)
+    val w = if (item.listMode) 1440 else gridWidth
     val gap = (w*.024f/columns).roundToInt().coerceAtLeast(1)
     val margin = w/32
     val cw = (w-2*margin-(columns-1)*gap)/columns
     val ch = (cw/.71f).toInt()
     val head = w/5
-    val h = head + ((item.entries.size+columns-1)/columns)*(ch+gap)+margin
-    val bitmap = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
+    val text = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = w*.034f
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    val rows = if (!item.listMode) emptyList() else item.entries.map { e ->
+        android.text.StaticLayout.Builder.obtain(e.title,0,e.title.length,text,w-2*margin)
+            .setIncludePad(false).build()
+    }
+    val listHeight = head + margin + rows.sumOf { it.height + w/10 }
+    val h = if (item.listMode) listHeight else head + ((item.entries.size+columns-1)/columns)*(ch+gap)+margin
+    val ratio = minOf(1.0,sqrt(8_000_000.0/(w.toDouble()*h)),60000.0/h)
+    val bitmap = Bitmap.createBitmap(ceil(w*ratio).toInt(),ceil(h*ratio).toInt(),Bitmap.Config.ARGB_8888)
     try {
         val c = Canvas(bitmap)
+        c.scale(ratio.toFloat(),ratio.toFloat())
         c.drawColor(0xff151517.toInt())
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         p.typeface = Typeface.create(Typeface.MONOSPACE,Typeface.BOLD)
@@ -102,8 +115,36 @@ private suspend fun render(context: Context, item: CollectionImage): File {
                 } }
             }
         }
+        var top = head.toFloat()
         item.entries.forEachIndexed { i,e ->
             currentCoroutineContext().ensureActive()
+            if (item.listMode) {
+                val left = margin.toFloat()
+                val right = w-left
+                p.color = 0xff414145.toInt()
+                p.strokeWidth = 2f
+                c.drawLine(left,top,right,top,p)
+                c.save()
+                c.translate(left,top+w*.018f)
+                rows[i].draw(c)
+                c.restore()
+                val y = top+rows[i].height+w*.059f
+                p.color = 0xffcbcbcf.toInt()
+                p.textSize = w*.024f
+                c.drawText(tr(e.stage.label),left,y+p.textSize*.36f,p)
+                val score = e.rating?.let { "$it/10" } ?: "—/10"
+                c.drawText(score,right-p.measureText(score),y+p.textSize*.36f,p)
+                repeat(10) { n ->
+                    val rated = n < (e.rating ?: 0)
+                    p.style = if (rated) Paint.Style.FILL else Paint.Style.STROKE
+                    p.color = if (rated) 0xffff493f.toInt() else 0xff88888a.toInt()
+                    val sx = right-w*.39f + n*w*.028f
+                    c.drawRect(sx,y-w*.011f,sx+w*.022f,y+w*.011f,p)
+                }
+                p.style = Paint.Style.FILL
+                top += rows[i].height + w/10
+                return@forEachIndexed
+            }
             val x = margin+i%columns*(cw+gap)
             val y = head+i/columns*(ch+gap)
             val dst = RectF(x.toFloat(),y.toFloat(),(x+cw).toFloat(),(y+ch).toFloat())

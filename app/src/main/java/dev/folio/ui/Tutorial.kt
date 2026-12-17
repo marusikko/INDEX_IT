@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.*
 import dev.folio.data.Stage
 
 internal class Guide {
+    var tabs by mutableStateOf(dev.folio.data.Category.defaults + dev.folio.data.Category.custom("Custom",dev.folio.data.CategoryIcon.WAVE))
+    var selection by mutableStateOf(Selection())
     var step by mutableIntStateOf(0)
     val bounds = mutableStateMapOf<Int,Rect>()
     var sample by mutableStateOf<dev.folio.data.Entry?>(null)

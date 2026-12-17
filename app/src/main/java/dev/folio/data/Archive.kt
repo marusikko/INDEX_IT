@@ -43,6 +43,7 @@ internal fun writeArchive(output: OutputStream, entries: List<Entry>, categories
             json.name("label").value(category.label)
             json.name("icon").value(category.icon.name)
             json.name("createdAt").value(category.createdAt)
+            if (category.position == ARCHIVED) json.name("archived").value(true)
             json.endObject()
         }
         json.endArray()
@@ -167,7 +168,8 @@ private fun readManifest(input: InputStream): ManifestData = with(JsonReader(inp
             val icon = CategoryIcon.valueOf(nextString())
             require(nextName() == "createdAt")
             val legacy = Category.custom(label, icon, nextLong())
-            val category = legacy.copy(id = stableId ?: legacy.id, label = label, position = categories.size.toLong())
+            val hidden = hasNext() && nextName() == "archived" && nextBoolean()
+            val category = legacy.copy(id = stableId ?: legacy.id, label = label, position = if (hidden) ARCHIVED else categories.size.toLong())
             require(categories.put(category.id, category) == null)
             endObject()
         }

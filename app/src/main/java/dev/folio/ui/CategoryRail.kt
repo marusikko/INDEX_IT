@@ -29,12 +29,33 @@ private val glide = Easing { t ->
 @Composable
 internal fun CategoryRail(
     categories: List<Category>, selectedId: String, onSelect: (Category) -> Unit,
-    modifier: Modifier = Modifier, arrange: ((List<String>) -> Unit)? = null, setIcon: ((CategoryIcon) -> Unit)? = null
+    modifier: Modifier = Modifier, arrange: ((List<String>) -> Unit)? = null, setIcon: ((String,CategoryIcon) -> Unit)? = null,
+    archived: List<Category> = emptyList(), addTab: ((String?) -> Unit)? = null, removeTab: ((String) -> Unit)? = null, purgeTab: ((String) -> Unit)? = null
 ) {
     val tour = LocalGuide.current
     val index = categories.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
     val position by animateFloatAsState(index.toFloat(), tween(460, easing = glide), label = "Floating selection")
-    var picker by remember { mutableStateOf(false) }
+    var picker by remember(categories) { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf<Category?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var permanent by remember { mutableStateOf<Category?>(null) }
+    permanent?.let { tab ->
+        AlertDialog(onDismissRequest={permanent=null},containerColor=Sheet,
+            title={Text(tr("Delete permanently")+" «"+tab.displayTitle()+"»?")},
+            text={Text(tr("Permanent list warning"))},
+            confirmButton={TextButton(onClick={permanent=null; adding=true; purgeTab?.invoke(tab.id)}) {
+                Text(tr("Delete permanently"),color=Signal)
+            }},
+            dismissButton={TextButton(onClick={permanent=null}) { Text(tr("Cancel")) }})
+    }
+    val plus = addTab != null && categories.size < 4
+    confirm?.let { tab ->
+        AlertDialog(onDismissRequest={ confirm=null },containerColor=Sheet,
+            title={ Text(tr("Delete")+" «"+tab.displayTitle()+"»?") },
+            text={ Text(tr("Add the category again to restore its entries.")) },
+            confirmButton={ TextButton(onClick={ confirm=null; removeTab?.invoke(tab.id) }) { Text(tr("Delete"),color=Signal) } },
+            dismissButton={ TextButton(onClick={ confirm=null }) { Text(tr("Cancel")) } })
+    }
     val tick = rememberTick()
     var moving by remember { mutableIntStateOf(-1) }
     var delta by remember { mutableFloatStateOf(0f) }
@@ -44,13 +65,13 @@ internal fun CategoryRail(
     val current by rememberUpdatedState(categories)
     BoxWithConstraints(modifier.fillMaxWidth().height(58.dp).clip(CircleShape)
         .background(if (night) Color(0xff343437) else Color(0xfffafafa)).padding(5.dp)) {
-        val step = maxWidth / categories.size
+        val step = maxWidth / (categories.size + if (plus) 1 else 0)
         Box(Modifier.offset { IntOffset((step.toPx() * position).roundToInt(),0) }
             .width(step).fillMaxHeight().padding(vertical = 3.dp)
             .background(TabBlack, CircleShape))
         val stride = with(androidx.compose.ui.platform.LocalDensity.current) { step.toPx() }
         val destination = (moving + (delta / stride).roundToInt()).coerceIn(categories.indices)
-        Row(Modifier.pointerInput(stride, arrange != null, tour) {
+        Row(Modifier.width(step * categories.size).pointerInput(stride, arrange != null, tour, categories) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 down.consume()
@@ -79,7 +100,7 @@ internal fun CategoryRail(
                             reorder?.invoke(ids)
                             tour?.advance(1,2)
                             tick()
-                        } else if (current[from].kind == Kind.CUSTOM) picker = true
+                        } else if (current.size > 1 || current[from].kind == Kind.CUSTOM) picker = current[from].id
                     }
                 } finally {
                     moving = -1
@@ -111,18 +132,23 @@ internal fun CategoryRail(
                     contentDescription = item.displayTitle()
                     role = Role.Tab
                     onClick { if (!chosen) onSelect(item); true }
-                    if (setIcon != null && item.kind == Kind.CUSTOM) onLongClick { picker = true; true }
+                    if (setIcon != null && (categories.size > 1 || item.kind == Kind.CUSTOM)) onLongClick { picker = item.id; true }
                 }, contentAlignment = Alignment.Center) {
                     CategoryMark(item.icon, { active }, 26.dp) { motion.value }
-                    if (item.kind == Kind.CUSTOM && setIcon != null) {
-                        DropdownMenu(picker, { picker = false; tour?.advance(2,3) }, shape = Tile, containerColor = Sheet) {
-                            (listOf(CategoryIcon.PRISM, CategoryIcon.STEPS, CategoryIcon.CROSS) + CategoryIcon.entries.drop(3).take(5)).chunked(4).forEach { group ->
+                    if (setIcon != null) {
+                        DropdownMenu(picker == item.id, { picker = null; tour?.advance(2,3) }, shape = Tile, containerColor = Sheet) {
+                            if (categories.size > 1 && tour == null) {
+                                Box(Modifier.align(Alignment.CenterHorizontally)) {
+                                    TrashButton(tr("Delete")) { picker=null; confirm=item }
+                                }
+                            }
+                            if (item.kind == Kind.CUSTOM) (listOf(CategoryIcon.PRISM, CategoryIcon.STEPS, CategoryIcon.CROSS) + CategoryIcon.entries.drop(3).take(5)).chunked(4).forEach { group ->
                                 Row(Modifier.padding(horizontal = 6.dp)) {
                                     group.forEach { icon ->
                                         Box(Modifier.size(50.dp).padding(2.dp).clip(Tile)
                                             .background(if (icon == item.icon) TabBlack else Paper)
                                             .semantics { contentDescription = tr(icon.label) }
-                                            .clickable { tick(); picker = false; setIcon(icon); tour?.advance(2,3) },
+                                            .clickable { tick(); picker = null; setIcon(item.id,icon); tour?.advance(2,3) },
                                             contentAlignment = Alignment.Center) {
                                             CategoryMark(icon, { if (icon == item.icon) 1f else 0f }, accent = true)
                                         }
@@ -132,6 +158,29 @@ internal fun CategoryRail(
                         }
                     }
                 }
+            }
+        }
+        if (plus) Box(Modifier.align(Alignment.CenterEnd).width(step).fillMaxHeight()
+            .clickable { tick(); adding=true }.semantics { contentDescription=tr("Add category") },
+            contentAlignment=Alignment.Center) {
+            Text("+",color=Signal,fontSize=30.sp)
+            DropdownMenu(adding,{adding=false},shape=Tile,containerColor=Sheet) {
+                val choices = archived.sortedBy { it.kind.ordinal }
+                choices.forEach { tab -> key(tab.id) {
+                    if (tab.kind == Kind.CUSTOM) {
+                        Row(Modifier.fillMaxWidth().heightIn(min=48.dp).combinedClickable(
+                            onClick={adding=false; addTab?.invoke(tab.id)},
+                            onLongClickLabel=tr("Delete permanently"),
+                            onLongClick={tick(); permanent=tab}
+                        ).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically) {
+                            CategoryMark(tab.icon,{0f},accent=true)
+                            Text(tab.displayTitle(),Modifier.padding(start=12.dp))
+                        }
+                    } else DropdownMenuItem(text={Text(tab.displayTitle())},leadingIcon={CategoryMark(tab.icon,{0f},accent=true)},
+                        onClick={adding=false;addTab?.invoke(tab.id)})
+                } }
+                DropdownMenuItem(text={Text(tr("New custom list"))},leadingIcon={Text("+",color=Signal,fontSize=24.sp)},
+                    onClick={adding=false;addTab?.invoke(null)})
             }
         }
     }

@@ -7,8 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -18,6 +16,7 @@ import kotlin.random.Random
 
 class LibraryRepository(private val db: LibraryDatabase, context: Context) {
     private val app = context.applicationContext
+    private val deletedTabs = app.getSharedPreferences("removed-custom-tabs",0)
     private val dao = db.library()
     private val covers = File(app.filesDir, "covers")
     private val guard = Mutex()
@@ -27,10 +26,9 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
         loadSamples()
         emitAll(dao.observe())
     }
-    private val tabState = MutableStateFlow<List<Category>?>(null)
     val categories = flow {
         loadSamples()
-        emitAll(tabState.filterNotNull())
+        emitAll(dao.observeCategories())
     }
 
     // A backup must keep its covers alive until the final byte has been written.
@@ -49,12 +47,12 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
                     val tabs = dao.categories()
                     val missing = Category.defaults.filter { tab -> tabs.none { it.id == tab.id } }
                     if (missing.isNotEmpty()) dao.mergeCategories(missing)
-                    if (tabs.none { it.kind == Kind.CUSTOM }) dao.insertCategory(Category.custom("Custom", CategoryIcon.WAVE))
+                    if (tabs.none { it.kind == Kind.CUSTOM } && deletedTabs.all.isEmpty()) dao.insertCategory(Category.custom("Custom", CategoryIcon.WAVE))
                 }
                 // Reclaim any file left behind by an interrupted save or import.
                 val live = dao.snapshot().flatMap { listOfNotNull(it.coverPath, it.drawingPath) }.toSet()
                 covers.listFiles()?.filter { it.absolutePath !in live }?.forEach { it.delete() }
-                tabState.value = dao.categories()
+                saveTabs(dao.categories().normalizedTabs())
                 initialized = true
             }
             action()
@@ -67,33 +65,53 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
 
     private suspend fun saveTabs(tabs: List<Category>) {
         dao.mergeCategories(tabs)
-        tabState.value = dao.categories()
     }
 
     suspend fun arrange(ids: List<String>) = serialized {
-        val tabs = dao.categories().associateBy { it.id }
-        require(ids.size == 4 && ids.distinct().size == 4)
-        saveTabs((ids + (tabs.keys - ids.toSet())).mapIndexed { i, id ->
-            tabs.getValue(id).copy(position = i.toLong())
-        })
+        val tabs = dao.categories()
+        require(ids.toSet() == tabs.visibleTabs().map { it.id }.toSet())
+        saveTabs(tabs.withTabs(ids))
     }
 
-    suspend fun rename(label: String) = serialized {
+    suspend fun removeTab(id: String) = serialized {
+        val tabs = dao.categories()
+        saveTabs(tabs.withTabs(tabs.visibleTabs().map { it.id } - id))
+    }
+
+    suspend fun purgeTab(id: String) = serialized {
+        val removed = db.withTransaction {
+            require(dao.categories().any { it.id == id && it.kind == Kind.CUSTOM && it.position == ARCHIVED })
+            val items = dao.snapshot().filter { it.categoryId == id }
+            dao.clearCategory(id)
+            dao.deleteCategory(id)
+            items
+        }
+        deletedTabs.edit().putBoolean(id,true).apply()
+        removed.forEach { discard(it.coverPath); discard(it.drawingPath) }
+    }
+
+    suspend fun addTab(existing: String?, draft: Category): String = serialized {
+        val tabs = dao.categories()
+        val tab = if (existing != null) tabs.first { it.id == existing && it.position == ARCHIVED }
+        else draft.also { require(it.kind == Kind.CUSTOM && tabs.none { t -> t.id == it.id }) }
+        saveTabs((if (existing == null) tabs + tab else tabs).withTabs(tabs.visibleTabs().map { it.id } + tab.id))
+        tab.id
+    }
+
+    suspend fun rename(id: String, label: String) = serialized {
         require(label.isNotBlank() && label.length <= Category.MAX_LENGTH && label.none { it.isISOControl() })
-        val custom = dao.categories().first { it.kind == Kind.CUSTOM }
+        val custom = dao.categories().first { it.id == id && it.kind == Kind.CUSTOM }
         saveTabs(listOf(custom.copy(label = label)))
     }
 
-    suspend fun setIcon(icon: CategoryIcon) = serialized {
-        val custom = dao.categories().first { it.kind == Kind.CUSTOM }
+    suspend fun setIcon(id: String, icon: CategoryIcon) = serialized {
+        val custom = dao.categories().first { it.id == id && it.kind == Kind.CUSTOM }
         saveTabs(listOf(custom.copy(icon = icon)))
     }
 
     suspend fun reorder(categoryId: String, visibleIds: List<Long>) = serialized {
         db.withTransaction {
-            val current = if (categoryId.startsWith("user/")) dao.snapshot()
-                .filter { it.kind == Kind.CUSTOM }.map { Position(it.id, it.shelfPosition) }
-                else dao.positions(categoryId)
+            val current = dao.positions(categoryId)
             val selected = visibleIds.toHashSet()
             require(selected.size == visibleIds.size && current.count { it.id in selected } == selected.size)
             // A filtered drag only occupies the slots already belonging to the visible cards.
@@ -233,7 +251,8 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
                 val baseline = local.mapNotNull { e -> prefs.getString(e.id.toString(),null)?.let { e.id to it } }.toMap()
                 val localIds = local.mapTo(hashSetOf()) { it.id }
                 // Preserve a locally removed entry in Drive without resurrecting it on every launch.
-                val hidden = if (local.isEmpty()) emptyList() else cloud.entries.filter {
+                val hidden = cloud.entries.filter {
+                    deletedTabs.contains(it.categoryId) || local.isNotEmpty() &&
                     it.id !in localIds && prefs.getString(it.id.toString(),null) == fingerprint(it)
                 }
                 next = reconcile(local,cloud.entries - hidden.toSet(),baseline)
@@ -241,11 +260,13 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
                 val remoteTabs = cloud.categories
                 val useRemote = remoteTabs.isNotEmpty() && (local.isEmpty() ||
                     (prefs.getString("tabs",null) == tabs.toString() && tabs != remoteTabs))
-                nextTabs = (if (useRemote) remoteTabs + tabs else tabs + remoteTabs).distinctBy { it.id }
-                    .mapIndexed { i, tab -> tab.copy(position=i.toLong()) }
+                val available = remoteTabs.filterNot { deletedTabs.contains(it.id) }
+                nextTabs = (if (useRemote) available + tabs else tabs + available).distinctBy { it.id }
+                    .normalizedTabs()
                 if (next.isEmpty()) return@transfer false
                 val remote = cloud.entries.associateBy { it.id }
-                val changed = nextTabs != remoteTabs || combined.size != remote.size ||
+                val backupTabs = nextTabs + remoteTabs.filter { deletedTabs.contains(it.id) }
+                val changed = backupTabs != remoteTabs || combined.size != remote.size ||
                     next.any { e -> remote[e.id]?.let(::fingerprint) != fingerprint(e) }
                 if (next != local || nextTabs != tabs) {
                     val backup = android.util.AtomicFile(File(app.filesDir,"before-sync.zip"))
@@ -258,7 +279,7 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
                         backup.finishWrite(output)
                     } catch (e: Exception) { backup.failWrite(output); throw e }
                 }
-                if (changed) zip.outputStream().use { writeArchive(it,combined,nextTabs) }
+                if (changed) zip.outputStream().use { writeArchive(it,combined,backupTabs) }
                 check(enabled())
                 changed
             }
@@ -270,7 +291,6 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
                 }
                 val keep = next.flatMap { listOfNotNull(it.coverPath,it.drawingPath) }.toSet()
                 staged.removeAll { it.absolutePath in keep }
-                tabState.value = nextTabs
                 prefs.edit().apply {
                     hashes.forEach { (id,h) -> putString(id,h) }
                     putString("tabs",nextTabs.toString())
@@ -300,7 +320,8 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
             dao.merge(library.entries)
             dao.normalizePlatforms()
         }
-        tabState.value = dao.categories()
+        saveTabs(dao.categories().normalizedTabs())
+        deletedTabs.edit().apply { merged.categories.forEach { remove(it.id) } }.apply()
         merged.entries.forEach { discard(old[it.id]?.coverPath); discard(old[it.id]?.drawingPath) }
         merged.entries.size
     }

@@ -6,12 +6,18 @@ internal val languages = linkedMapOf("en" to "English", "ru" to "Русский"
     "es" to "Español", "de" to "Deutsch", "fr" to "Français", "pt" to "Português (Brasil)",
     "ja" to "日本語", "zh" to "简体中文")
 internal var language by mutableStateOf("en")
-internal fun tr(label: String): String = translations[label]?.get(language) ?: label
+internal fun tr(label: String): String = translations[label]?.get(language) ?: if (label == "Permanent list warning") "This list and its entries will be removed from this device. This cannot be undone. To back up your entries first, open your profile at the top right and choose Export." else label
 
 private fun labels(ru: String, es: String, de: String, fr: String, pt: String, ja: String, zh: String) =
     mapOf("ru" to ru, "es" to es, "de" to de, "fr" to fr, "pt" to pt, "ja" to ja, "zh" to zh)
 
 private val translations = mapOf(
+    "Delete permanently" to labels("Удалить навсегда","Eliminar definitivamente","Endgültig löschen","Supprimer définitivement","Excluir definitivamente","完全に削除","永久删除"),
+    "Permanent list warning" to labels("Список и все его записи будут удалены с этого устройства. Отменить удаление нельзя. Чтобы сохранить записи, сначала нажмите на значок профиля справа вверху и выберите «Экспорт».","Se borrarán la lista y sus entradas de este dispositivo sin posibilidad de deshacer. Para guardarlas, abre el perfil arriba a la derecha y exporta la biblioteca.","Liste und Einträge werden auf diesem Gerät unwiderruflich gelöscht. Zur Sicherung oben rechts das Profil öffnen und die Bibliothek exportieren.","La liste et ses fiches seront définitivement supprimées de cet appareil. Pour les conserver, ouvrez le profil en haut à droite et exportez la bibliothèque.","A lista e os itens serão apagados deste dispositivo sem opção de desfazer. Para salvá-los, abra o perfil no canto superior direito e exporte a biblioteca.","この端末からリストと全項目を完全に削除します。元に戻せません。保存するには右上のプロフィールからライブラリをエクスポートしてください。","将从本设备永久删除该列表及所有条目，无法撤销。请先点击右上角的个人资料图标并导出资料库以备份。"),
+    "Update available" to labels("Доступно обновление","Actualización disponible","Update verfügbar","Mise à jour disponible","Atualização disponível","アップデートあり","有可用更新"),
+    "Add category" to labels("Добавить категорию","Añadir categoría","Kategorie hinzufügen","Ajouter une catégorie","Adicionar categoria","カテゴリを追加","添加分类"),
+    "New custom list" to labels("Новый список","Nueva lista","Neue Liste","Nouvelle liste","Nova lista","新しいリスト","新建列表"),
+    "Add the category again to restore its entries." to labels("Записи сохранятся. Добавьте категорию снова, чтобы вернуть их.","Vuelve a añadir la categoría para recuperar sus entradas.","Füge die Kategorie erneut hinzu, um ihre Einträge wiederherzustellen.","Ajoutez à nouveau la catégorie pour retrouver ses fiches.","Adicione a categoria novamente para recuperar os itens.","カテゴリを再追加すると項目が戻ります。","重新添加分类即可恢复条目。"),
     "Practice" to labels("Тренировка","Práctica","Übung","Exercice","Treino","練習","练习"),
     "Before sync" to labels("Копия до синхронизации","Copia anterior","Vor der Synchronisierung","Avant synchronisation","Antes da sincronização","同期前のバックアップ","同步前的备份"),
     "Last sync" to labels("Последняя синхронизация","Última sincronización","Letzte Synchronisierung","Dernière synchro","Última sincronização","最終同期","上次同步"),

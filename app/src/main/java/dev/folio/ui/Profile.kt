@@ -1,5 +1,7 @@
 package dev.folio.ui
 
+import androidx.lifecycle.repeatOnLifecycle
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +61,15 @@ fun ProfilePanel(
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
+    var update by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(context) {
+        (context as? androidx.lifecycle.LifecycleOwner)?.lifecycle?.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                update = Updates.check(context.applicationContext)
+                kotlinx.coroutines.delay(86_400_000L)
+            }
+        } ?: run { update = Updates.check(context.applicationContext) }
+    }
     var name by remember { mutableStateOf(prefs.getString("name", null) ?: "My library") }
     val pickPhoto = rememberPhotoPicker()
     val avatar = avatarModel()
@@ -247,7 +258,10 @@ fun ProfilePanel(
                         catch (_: IllegalArgumentException) { android.widget.Toast.makeText(context,tr("Could not open link"),0).show() }
                     }.heightIn(min = 50.dp).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
                         Text("↗", color = Signal, fontSize = 21.sp)
-                        Text(tr("GitHub releases"),Modifier.weight(1f).padding(start=14.dp))
+                        Column(Modifier.weight(1f).padding(start=14.dp)) {
+                            Text(tr("GitHub releases"))
+                            update?.let { Text(tr("Update available")+" "+it, color=Signal, fontSize=12.sp) }
+                        }
                         Text("v" + dev.folio.BuildConfig.VERSION_NAME, style=Mono, color=Muted)
                     }
                     Row(row.clickable { dismiss(); tutorial() }.heightIn(min = 50.dp).padding(horizontal=16.dp),
