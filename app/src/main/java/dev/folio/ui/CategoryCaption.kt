@@ -79,6 +79,12 @@ internal fun SortMark(order: Order, color: Color) {
 }
 
 internal fun sortLines(order: Order, line: (Int,Int,Int,Int) -> Unit) {
+    if (order == Order.DATE) {
+        line(1,4,19,4); line(19,4,19,19); line(19,19,1,19); line(1,19,1,4)
+        line(1,8,19,8); line(6,1,6,6); line(14,1,14,6)
+        line(5,12,7,12); line(10,12,12,12); line(5,15,7,15)
+        return
+    }
     if (order == Order.NAME) {
         line(1,9,4,2); line(4,2,7,9); line(2,7,6,7)
         line(1,12,7,12); line(7,12,1,19); line(1,19,7,19)

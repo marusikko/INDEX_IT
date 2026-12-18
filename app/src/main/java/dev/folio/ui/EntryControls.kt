@@ -79,19 +79,17 @@ fun Description(entry: Entry, update: (String, Boolean) -> Unit) {
     }
     val empty = draft.isEmpty()
     val style = MaterialTheme.typography.bodyLarge.copy(color = Ink, lineHeight = 24.sp)
-    val label = tr("Add description")
     BasicTextField(
         value = draft,
         onValueChange = {
             if (it.length <= 20_000) {
-                draft = if (it.isBlank()) "" else it
+                draft = it
                 update(draft, false)
             }
         },
         textStyle = style,
         cursorBrush = SolidColor(Signal),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
         modifier = Modifier.fillMaxWidth().onFocusChanged {
             if (focused && !it.isFocused && draft != entry.description) update(draft, true)
             focused = it.isFocused
@@ -100,7 +98,7 @@ fun Description(entry: Entry, update: (String, Boolean) -> Unit) {
             Box(Modifier.fillMaxWidth().heightIn(min = 56.dp)
                 .then(if (empty) Modifier.border(1.dp, Color(0xffdedee1), Tile) else Modifier)
                 .padding(horizontal = if (empty) 14.dp else 0.dp, vertical = 12.dp)) {
-                if (empty) Text(label, style = style, color = Color(0xff909094))
+                if (empty) NotePrompt(entry.kind)
                 input()
             }
         }

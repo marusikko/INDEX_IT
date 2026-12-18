@@ -193,10 +193,19 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
         }, dao::insert)
     }
 
+    suspend fun moveEntry(id: Long, target: String) = serialized {
+        db.withTransaction {
+            val entry = checkNotNull(dao.find(id))
+            require(dao.categories().visibleTabs().any { it.id == target })
+            val position = (dao.positions(target).lastOrNull()?.shelfPosition ?: -1L) + 1
+            check(dao.update(entry.copy(categoryId=target, shelfPosition=position)) == 1)
+        }
+    }
+
     suspend fun edit(draft: Entry, cover: CoverChoice?) = serialized {
         val old = checkNotNull(dao.find(draft.id))
-        require(dao.categories().any { it.id == draft.categoryId && it.kind == draft.kind })
-        val next = draft.copy(drawingPath = old.drawingPath, favorite = old.favorite, description = old.description,
+        require(dao.categories().any { it.id == draft.categoryId && (it.kind == draft.kind || old.kind == draft.kind) })
+        val next = draft.copy(drawingPath = old.drawingPath, favorite = old.favorite,
             shelfPosition = if (old.categoryId == draft.categoryId) old.shelfPosition
                 else (dao.positions(draft.categoryId).lastOrNull()?.shelfPosition ?: -1L) + 1)
         next.validate()

@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-enum class Order(val label: String) { SHELF("Shelf order"), NAME("Title A–Z"), SCORE("Rating") }
+enum class Order(val label: String) { SHELF("Shelf order"), NAME("Title A–Z"), SCORE("Rating"), DATE("By date") }
 data class Selection(
     val categoryId: String = Kind.GAME.name,
     val query: String = "",
@@ -74,6 +74,7 @@ class LibraryViewModel(app: Application, private val saved: SavedStateHandle) : 
                 Order.SHELF -> matches
                 Order.NAME -> matches.sortedBy { it.title.lowercase() }
                 Order.SCORE -> matches.sortedByDescending { it.rating }
+                Order.DATE -> matches.sortedByDescending { it.finishedOn }
             }
         }
         Shelf(filter, all, ready = true, pages = pages)
@@ -112,6 +113,10 @@ class LibraryViewModel(app: Application, private val saved: SavedStateHandle) : 
                 if (progress != null) pending.value = null
             }
         }
+    }
+
+    fun moveEntry(id: Long, target: String) = execute("Could not save changes. Check the cover and free space.") {
+        repository.moveEntry(id,target)
     }
 
     fun toggle(id: Long) = execute("Could not change favorite") { repository.toggle(id) }

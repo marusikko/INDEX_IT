@@ -118,6 +118,7 @@ private fun ScrollAtEdge(drag: ShelfDrag) {
 internal fun ShelfGrid(
     listMode: Boolean, grid: LazyGridState, entries: List<Entry>, columns: Int, compact: Boolean, manual: Boolean,
     editing: Boolean, edit: (Boolean) -> Unit, open: (Long) -> Unit,
+    dated: Boolean, move: ((Entry)->Unit)?, shareMonth: (String,List<Entry>)->Unit,
     toggle: (Long) -> Unit, requestDelete: (Long) -> Unit, saveOrder: (List<Long>) -> Unit
 ) {
     val drag = remember(grid, columns) { ShelfDrag(grid) }
@@ -151,10 +152,12 @@ internal fun ShelfGrid(
             val down = awaitFirstDown(requireUnconsumed = false)
             val cell = grid.layoutInfo.visibleItemsInfo.firstOrNull { it.hasPoint(down.position) }
                 ?: return@awaitEachGesture
+            if (cell.key !is Long) return@awaitEachGesture
             val alreadyEditing = editMode
             if (!alreadyEditing) {
                 awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
                 if (!manual) {
+                    tick(); onEdit(true)
                     // A hold under a non-manual sort must not turn into a tap when released.
                     do {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -164,6 +167,7 @@ internal fun ShelfGrid(
                 }
                 if (grid.isScrollInProgress) return@awaitEachGesture
             } else {
+                if (!manual) return@awaitEachGesture
                 val button = 46.dp.toPx()
                 if (down.position.x > cell.offset.x + cell.size.width - button &&
                     down.position.y < cell.offset.y + button) return@awaitEachGesture
@@ -207,7 +211,8 @@ internal fun ShelfGrid(
             verticalArrangement = Arrangement.spacedBy(if (listMode) 0.dp else if (compact) 12.dp else 18.dp),
             contentPadding = PaddingValues(top = 9.dp, bottom = 36.dp)
         ) {
-            itemsIndexed(visible, key = { _, entry -> entry.id }, contentType = { _, _ -> listMode }) { index, entry ->
+            fun LazyGridScope.section(rows: List<Entry>) {
+            itemsIndexed(rows, key = { _, entry -> entry.id }, contentType = { _, _ -> listMode }) { index, entry ->
                 val held = drag.active == entry.id
                 val released = landing?.takeIf { it.id == entry.id }
                 val lifted = held || released != null
@@ -241,8 +246,19 @@ internal fun ShelfGrid(
                         }
                     },
                     open = { if (editing) edit(false) else open(entry.id) },
+                    move = move?.let { action -> { action(entry) } },
                     requestDelete = { requestDelete(entry.id) }, toggle = { toggle(entry.id) }
                 )
+            }
+            }
+            if (!dated) section(visible) else {
+                visible.groupBy { it.finishedOn?.take(7) }.forEach { (month, rows) ->
+                    item(key="month-$month", span={GridItemSpan(maxLineSpan)}) {
+                        val label = monthLabel(month)
+                        MonthHeader(label) { shareMonth(label,rows) }
+                    }
+                    section(rows)
+                }
             }
         }
     }
@@ -256,6 +272,7 @@ private fun LibraryItem(
     held: Boolean, listMode: Boolean, delay: () -> Int,
     modifier: Modifier,
     open: () -> Unit,
+    move: (() -> Unit)?,
     requestDelete: () -> Unit,
     toggle: () -> Unit
 ) {
@@ -277,7 +294,7 @@ private fun LibraryItem(
         if (listMode) {
             Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(start = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                StageMark(entry.stage)
+                if (editing && move != null) MoveButton(move) else StageMark(entry.stage)
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Text(entry.title, fontWeight = FontWeight.SemiBold, maxLines = 1,overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(7.dp))
@@ -298,6 +315,7 @@ private fun LibraryItem(
         }
         Box {
             MovingPoster(entry, delay = delay)
+            if (editing && move != null) MoveButton(move)
             androidx.compose.animation.AnimatedVisibility(
                 editing, Modifier.align(Alignment.TopEnd),
                 enter = scaleIn(initialScale = .65f) + fadeIn(), exit = scaleOut() + fadeOut()

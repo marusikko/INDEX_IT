@@ -6,7 +6,7 @@ import java.util.UUID
 
 internal fun fingerprint(entry: Entry): String {
     val digest = MessageDigest.getInstance("SHA-256")
-    digest.update(entry.copy(id=1,coverPath=null,drawingPath=null).toString().toByteArray())
+    digest.update(entry.copy(id=1,coverPath=null,drawingPath=null).toString().replace(Regex(", finishedOn=null[)]$"), ")").toByteArray())
     for (path in listOf(entry.coverPath,entry.drawingPath)) {
         digest.update((path?.let { File(it).length() } ?: -1L).toString().toByteArray())
         if (path != null) File(path).inputStream().use { stream ->

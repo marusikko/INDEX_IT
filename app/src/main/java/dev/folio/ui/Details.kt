@@ -190,6 +190,7 @@ private fun EntryInfo(
     Spacer(Modifier.height(20.dp))
     Rating(entry.rating, rate)
     Spacer(Modifier.height(16.dp))
+    entry.finishedOn?.let { Text(localDateLabel(it), color=Muted,style=Mono) }
     Description(entry, describe)
 }
 
@@ -206,10 +207,11 @@ fun CreateEntry(
     val training = LocalGuide.current
     var categoryId by rememberSaveable { mutableStateOf(initialCategory) }
     val category = categories.firstOrNull { it.id == categoryId } ?: categories.first()
-    val kind = category.kind
+    val kind = original?.kind ?: category.kind
     val tick = rememberTick()
     var title by rememberSaveable { mutableStateOf(if(training!=null) "Titanic" else original?.title.orEmpty()) }
-    var description by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf(original?.description.orEmpty()) }
+    var date by rememberSaveable { mutableStateOf(if (original == null) java.time.LocalDate.now().toString() else original.finishedOn) }
     var year by rememberSaveable { mutableStateOf(if(training!=null) "1997" else original?.year?.takeIf { it > 0 }?.toString().orEmpty()) }
     var platform by rememberSaveable { mutableStateOf(original?.platform.orEmpty()) }
     var minutes by rememberSaveable { mutableStateOf(original?.minutes?.toString().orEmpty()) }
@@ -289,7 +291,7 @@ fun CreateEntry(
                             val prior = original?.takeIf { it.kind == kind && selected == null }
                             save(Entry(
                                 id = original?.id ?: 0, kind = kind, categoryId = categoryId, title = title.trim(), year = year.toIntOrNull() ?: 0,
-                                stage = stage, rating = rating, description = description,
+                                stage = stage, rating = rating, finishedOn = date, description = description,
                                 catalogId = selected?.id ?: prior?.catalogId, creator = selected?.creator ?: prior?.creator, genres = selected?.genres ?: prior?.genres,
                                 platform = platform.platformName().takeIf { kind == Kind.GAME && it.isNotBlank() },
                                 author = author.trim().takeIf { kind == Kind.BOOK && it.isNotBlank() },
@@ -379,10 +381,11 @@ fun CreateEntry(
                         StageMenu(stage) { stage = it }
                     }
                     Column(Modifier.padding(top = 6.dp)) { Rating(rating) { rating = it } }
-                    if (original == null) {
+                    CompletionDate(kind,date) { date=it }
+                    Column {
                         OutlinedTextField(description, { description = it.take(20_000) },
                             modifier = Modifier.fillMaxWidth(), shape = Tile, minLines = 3, maxLines = 7,
-                            placeholder = { Text(tr("Add description"), color = Muted) },
+                            placeholder = { NotePrompt(kind) },
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                     }
                 }

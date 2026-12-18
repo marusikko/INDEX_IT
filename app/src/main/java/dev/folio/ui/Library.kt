@@ -73,6 +73,7 @@ fun Library(
     change: (Selection) -> Unit,
     toggle: (Long) -> Unit,
     open: (Long) -> Unit,
+    move: (Long,String) -> Unit,
     remove: (Long) -> Unit,
     profile: () -> Unit,
     add: () -> Unit,
@@ -109,6 +110,24 @@ fun Library(
         snapshotFlow { pager.settledPage }.drop(1).collect { onPageChange(it) }
     }
 
+    var moving by remember { mutableStateOf<Entry?>(null) }
+    moving?.let { entry ->
+        AlertDialog(onDismissRequest={moving=null},containerColor=Sheet,
+            title={Text(tr("Move to"))},
+            text={Column {
+                tabs.filter { it.id != entry.categoryId }.forEach { destination ->
+                    TextButton(onClick={
+                        moving=null
+                        editing=false
+                        move(entry.id,destination.id)
+                    }) {
+                        CategoryMark(destination.icon,{0f},accent=true)
+                        Text(destination.displayTitle(),Modifier.padding(start=12.dp))
+                    }
+                }
+            }},
+            confirmButton={TextButton(onClick={moving=null}){Text(tr("Cancel"))}})
+    }
     var pendingDelete by rememberSaveable { mutableStateOf<Long?>(null) }
     pendingDelete?.let { id ->
         shelf.all.firstOrNull { it.id == id }?.let { entry ->
@@ -216,6 +235,13 @@ fun Library(
                                     editing = editing && index == page, edit = {
                                         if (it) focus.clearFocus()
                                         editing = it
+                                    },
+                                    dated = filter.order == Order.DATE,
+                                    move = if (tabs.size > 1) { entry -> moving=entry } else null,
+                                    shareMonth = { label, items ->
+                                        tick()
+                                        preview = CollectionImage(category.displayTitle()+" · "+label,items,artMode,
+                                            tr(filter.status?.label ?: "All"),filter.order,filter.favorites,listMode)
                                     },
                                     open = open, toggle = toggle, requestDelete = { pendingDelete = it },
                                     saveOrder = { reorder(category.id, it) }

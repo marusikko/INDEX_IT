@@ -1,5 +1,7 @@
 package dev.folio.ui
 
+import androidx.compose.foundation.layout.safeDrawing
+
 import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.*
@@ -204,11 +206,8 @@ internal fun Ribbon(label: String, active: Boolean, modifier: Modifier = Modifie
     val scope = rememberCoroutineScope()
     val pull = remember { Animatable(0f) }
     val progress = animateFloatAsState(if (active) 1f else 0f, tween(175), label = "Bookmark")
-    val windowHeight = androidx.compose.ui.platform.LocalView.current.height
-    var top by remember { mutableFloatStateOf(0f) }
-    Canvas(modifier.then(if (header) Modifier.fillMaxSize() else Modifier.size(48.dp)).then(if (header) Modifier.onGloballyPositioned {
-        top = it.positionInWindow().y
-    } else Modifier).semantics {
+    val inset = androidx.compose.foundation.layout.WindowInsets.safeDrawing.getBottom(androidx.compose.ui.platform.LocalDensity.current)
+    Canvas(modifier.then(if (header) Modifier.fillMaxSize() else Modifier.size(48.dp)).semantics {
         contentDescription = label
         selected = active
     }.clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
@@ -222,7 +221,7 @@ internal fun Ribbon(label: String, active: Boolean, modifier: Modifier = Modifie
         val d = 1.dp.toPx()
         val x = if (header) center.x else size.width - 18*d
         val half = if (header) 8.5f*d else 8*d
-        val y = if (header) windowHeight - top + d else -4*d
+        val y = if (header) size.height + inset.coerceAtMost((52*d).toInt()) + d else -4*d
         val bottom = if (header) center.y - (10 + 7*progress.value + 8*pull.value)*d else (21 + 7*progress.value + 8*pull.value)*d
         val shape = Path().apply {
             moveTo(x-half,y); lineTo(x+half,y); lineTo(x+half,bottom)

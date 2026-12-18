@@ -63,6 +63,7 @@ internal fun writeArchive(output: OutputStream, entries: List<Entry>, categories
             e.author?.let { json.name("author").value(it) }
             e.minutes?.let { json.name("minutes").value(it.toLong()) }
             json.name("description").value(e.description)
+            e.finishedOn?.let { json.name("finishedOn").value(it) }
             e.catalogId?.let { json.name("catalogId").value(it) }
             e.creator?.let { json.name("creator").value(it) }
             e.genres?.let { json.name("genres").value(it) }
@@ -102,6 +103,7 @@ private fun JsonReader.record(): Record {
     var author: String? = null
     var hasCover: Boolean? = null
     var drawing = false
+    var finishedOn: String? = null
     var description = ""
     var catalogId: String? = null
     var creator: String? = null
@@ -126,6 +128,7 @@ private fun JsonReader.record(): Record {
             "minutes" -> minutes = nextInt()
             "drawing" -> drawing = nextBoolean()
             "cover" -> hasCover = nextBoolean()
+            "finishedOn" -> finishedOn = nextString()
             "description" -> description = nextString()
             "catalogId" -> catalogId = nextString()
             "creator" -> creator = nextString()
@@ -137,7 +140,7 @@ private fun JsonReader.record(): Record {
     val entry = Entry(
         requireNotNull(id), requireNotNull(title), requireNotNull(kind), requireNotNull(year),
         requireNotNull(stage), rating, requireNotNull(favorite), platform, minutes, author,
-        description = description, catalogId = catalogId, creator = creator, genres = genres,
+        finishedOn = finishedOn, description = description, catalogId = catalogId, creator = creator, genres = genres,
         categoryId = categoryId ?: requireNotNull(kind).name, shelfPosition = position ?: requireNotNull(id)
     )
     entry.validate()
@@ -182,7 +185,7 @@ private fun readManifest(input: InputStream): ManifestData = with(JsonReader(inp
     while (hasNext()) {
         require(records.size < MAX_RECORDS)
         val item = record()
-        require(item.entry.kind != Kind.CUSTOM || item.entry.categoryId in categories)
+        require(!item.entry.categoryId.startsWith("user/") || item.entry.categoryId in categories)
         require(ids.add(item.entry.id))
         records.add(item)
     }

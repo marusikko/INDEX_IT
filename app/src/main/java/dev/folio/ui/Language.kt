@@ -12,6 +12,19 @@ private fun labels(ru: String, es: String, de: String, fr: String, pt: String, j
     mapOf("ru" to ru, "es" to es, "de" to de, "fr" to fr, "pt" to pt, "ja" to ja, "zh" to zh)
 
 private val translations = mapOf(
+    "By date" to labels("По дате","Por fecha","Nach Datum","Par date","Por data","日付順","按日期"),
+    "No date" to labels("Без даты","Sin fecha","Ohne Datum","Sans date","Sem data","日付なし","无日期"),
+    "Move to" to labels("Переместить в","Mover a","Verschieben nach","Déplacer vers","Mover para","移動先","移动到"),
+    "Finished playing" to labels("Дата прохождения","Fecha de finalización","Durchgespielt am","Terminé le","Concluído em","クリア日","通关日期"),
+    "Watched on" to labels("Дата просмотра","Fecha de visionado","Gesehen am","Vu le","Assistido em","視聴日","观看日期"),
+    "Finished reading" to labels("Дата прочтения","Fecha de lectura","Gelesen am","Lu le","Lido em","読了日","读完日期"),
+    "What stood out in this game?" to labels("Что запомнилось в этой игре?","¿Qué recuerdas del juego?","Was bleibt vom Spiel in Erinnerung?","Que retiens-tu de ce jeu ?","O que marcou você neste jogo?","ゲームで印象に残ったことは？","游戏中什么让你印象深刻？"),
+    "Which scene stayed with you?" to labels("Какая сцена запомнилась больше всего?","¿Qué escena recuerdas más?","Welche Szene blieb dir im Kopf?","Quelle scène t’a marqué ?","Qual cena ficou na memória?","心に残ったシーンは？","哪一幕令你难忘？"),
+    "What stayed with you from this book?" to labels("Что запомнилось из этой книги?","¿Qué recuerdas del libro?","Was bleibt dir vom Buch in Erinnerung?","Que retiens-tu du livre ?","O que ficou deste livro?","本で心に残ったことは？","这本书中什么让你印象深刻？"),
+    "What stood out?" to labels("Что запомнилось больше всего?","¿Qué destacarías?","Was fiel dir auf?","Que retiens-tu ?","O que se destacou?","印象に残ったことは？","什么令你难忘？"),
+    "What surprised you?" to labels("Что тебя удивило?","¿Qué te sorprendió?","Was hat dich überrascht?","Qu’est-ce qui t’a surpris ?","O que te surpreendeu?","驚いたことは？","什么让你惊讶？"),
+    "What would you tell a friend?" to labels("Что бы ты рассказал другу?","¿Qué le contarías a un amigo?","Was würdest du Freunden erzählen?","Qu’en dirais-tu à un ami ?","O que contaria a um amigo?","友達に何を伝えたい？","你会怎样向朋友介绍？"),
+    "Who was your favorite character?" to labels("Какой персонаж понравился больше всего?","¿Quién fue tu personaje favorito?","Wer war deine Lieblingsfigur?","Quel personnage as-tu préféré ?","Qual foi seu personagem favorito?","好きな登場人物は？","你最喜欢哪个角色？"),
     "Delete permanently" to labels("Удалить навсегда","Eliminar definitivamente","Endgültig löschen","Supprimer définitivement","Excluir definitivamente","完全に削除","永久删除"),
     "Permanent list warning" to labels("Список и все его записи будут удалены с этого устройства. Отменить удаление нельзя. Чтобы сохранить записи, сначала нажмите на значок профиля справа вверху и выберите «Экспорт».","Se borrarán la lista y sus entradas de este dispositivo sin posibilidad de deshacer. Para guardarlas, abre el perfil arriba a la derecha y exporta la biblioteca.","Liste und Einträge werden auf diesem Gerät unwiderruflich gelöscht. Zur Sicherung oben rechts das Profil öffnen und die Bibliothek exportieren.","La liste et ses fiches seront définitivement supprimées de cet appareil. Pour les conserver, ouvrez le profil en haut à droite et exportez la bibliothèque.","A lista e os itens serão apagados deste dispositivo sem opção de desfazer. Para salvá-los, abra o perfil no canto superior direito e exporte a biblioteca.","この端末からリストと全項目を完全に削除します。元に戻せません。保存するには右上のプロフィールからライブラリをエクスポートしてください。","将从本设备永久删除该列表及所有条目，无法撤销。请先点击右上角的个人资料图标并导出资料库以备份。"),
     "Update available" to labels("Доступно обновление","Actualización disponible","Update verfügbar","Mise à jour disponible","Atualização disponível","アップデートあり","有可用更新"),

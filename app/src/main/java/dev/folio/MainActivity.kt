@@ -34,7 +34,7 @@ class LibraryApp : Application(), coil.ImageLoaderFactory {
     val repository by lazy {
         val db = Room.databaseBuilder(this, LibraryDatabase::class.java, "library.db")
             .addMigrations(LibraryDatabase.MIGRATION_1_2, LibraryDatabase.MIGRATION_2_3,
-                LibraryDatabase.MIGRATION_3_4, LibraryDatabase.MIGRATION_4_5, LibraryDatabase.MIGRATION_5_6).build()
+                LibraryDatabase.MIGRATION_3_4, LibraryDatabase.MIGRATION_4_5, LibraryDatabase.MIGRATION_5_6, LibraryDatabase.MIGRATION_6_7).build()
         LibraryRepository(db, this)
     }
 }
@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         language = getSharedPreferences("profile", MODE_PRIVATE).getString("language", null)
-            ?: java.util.Locale.getDefault().language.takeIf { it in languages } ?: "en"
+            ?: (0 until resources.configuration.locales.size()).map { resources.configuration.locales[it].language }.firstOrNull { it in languages } ?: "en"
         getSharedPreferences("profile", MODE_PRIVATE).edit().remove("kinoKey").apply()
         enableEdgeToEdge()
         setContent {
@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
                         key(liveShelf.categories.map { it.id }) {
                         Library(liveShelf, { if (lesson == null) model.change(it) else lesson.selection = it }, model::toggle,
                             open = { lesson?.advance(9,10); nav.navigate("entry/$it") { launchSingleTop = true } },
-                            remove = model::remove, profile = { profile = true },
+                            move = model::moveEntry, remove = model::remove, profile = { profile = true },
                             add = { lesson?.advance(6,8); nav.navigate("add") { launchSingleTop = true } },
                             artwork = { if(lesson!=null) { lesson.drawing=true; lesson.advance(5,7) } else showArt(!art) }, reorder = model::reorder, setIcon = { id,icon ->
                                 if (lesson == null) model.setIcon(id,icon)

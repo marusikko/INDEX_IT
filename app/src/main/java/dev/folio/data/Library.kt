@@ -66,12 +66,14 @@ data class Entry(
     val genres: String? = null,
     @ColumnInfo(defaultValue = "''") val categoryId: String = kind.name,
     @ColumnInfo(defaultValue = "0") val shelfPosition: Long = id,
-    val drawingPath: String? = null
+    val drawingPath: String? = null,
+    val finishedOn: String? = null
 ) {
     internal fun validate() {
         require(id > 0 && title.isNotBlank() && title.length <= 1024)
         require(shelfPosition >= 0)
-        require(if (kind == Kind.CUSTOM) categoryId.startsWith("user/") else categoryId == kind.name)
+        require(categoryId.startsWith("user/") || Category.defaults.any { it.id == categoryId })
+        finishedOn?.let { require(it.length == 10 && java.time.LocalDate.parse(it).year in 1..9999) }
         require(year in 0..9999 && (rating == null || rating in 1..10))
         require(minutes == null || (kind == Kind.MOVIE && minutes in 1..999999))
         require(platform == null || (kind == Kind.GAME && platform.length <= 1024))
@@ -161,11 +163,16 @@ interface LibraryDao {
     suspend fun delete(id: Long)
 }
 
-@Database(entities = [Entry::class, SeedMarker::class, Category::class], version = 6)
+@Database(entities = [Entry::class, SeedMarker::class, Category::class], version = 7)
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao
 
     companion object {
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Entry ADD COLUMN finishedOn TEXT")
+            }
+        }
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE Entry ADD COLUMN drawingPath TEXT")
