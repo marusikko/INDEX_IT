@@ -227,7 +227,12 @@ internal fun ShelfGrid(
                     moves.then(if (entry.id==PRACTICE_ID) Modifier.guide(9) else Modifier).graphicsLayer {
                         scaleX = cellFraction.value * columns
                         scaleY = scaleX
-                        transformOrigin = TransformOrigin(0f, 0f)
+                        // Only the poster, not the title and rating below it, defines the wobble pivot.
+                        transformOrigin = when {
+                            !editing -> TransformOrigin(0f, 0f)
+                            listMode || size.height == 0f -> TransformOrigin.Center
+                            else -> TransformOrigin(.5f, .5f * minOf(size.width / .71f, size.height) / size.height)
+                        }
                         val shift = when {
                             held -> drag.translation()
                             released != null -> released.from * released.fraction.value
