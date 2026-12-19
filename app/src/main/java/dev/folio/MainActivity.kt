@@ -34,7 +34,7 @@ class LibraryApp : Application(), coil.ImageLoaderFactory {
     val repository by lazy {
         val db = Room.databaseBuilder(this, LibraryDatabase::class.java, "library.db")
             .addMigrations(LibraryDatabase.MIGRATION_1_2, LibraryDatabase.MIGRATION_2_3,
-                LibraryDatabase.MIGRATION_3_4, LibraryDatabase.MIGRATION_4_5, LibraryDatabase.MIGRATION_5_6, LibraryDatabase.MIGRATION_6_7).build()
+                LibraryDatabase.MIGRATION_3_4, LibraryDatabase.MIGRATION_4_5, LibraryDatabase.MIGRATION_5_6, LibraryDatabase.MIGRATION_6_7, LibraryDatabase.MIGRATION_7_8).build()
         LibraryRepository(db, this)
     }
 }
@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity() {
                             CompositionLocalProvider(ScreenMotion provides this) {
                             Details(entry, category?.displayTitle().orEmpty(), { nav.popBackStack() }, { model.rate(id, it) },
                                 { lesson?.advance(10,11); nav.navigate("paint/$id") { launchSingleTop = true } }, { model.remove(id) }, { nav.navigate("edit/$id") { launchSingleTop = true } },
-                                { model.stage(id, it) }, { text, flush -> model.describe(id, text, flush) })
+                                { model.stage(id, it) }, { raw, flush -> model.history(id,raw,flush) }, { text, flush -> model.describe(id, text, flush) })
                             }
                         }
                     }

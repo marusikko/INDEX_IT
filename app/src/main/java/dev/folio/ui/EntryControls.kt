@@ -107,7 +107,8 @@ fun Description(entry: Entry, update: (String, Boolean) -> Unit) {
 }
 
 @Composable
-fun Rating(score: Int?, onChange: (Int) -> Unit) {
+@OptIn(ExperimentalFoundationApi::class)
+fun Rating(score: Int?, onChange: (Int?) -> Unit) {
     val tick = rememberTick()
     val target = (score ?: 0) * 4f
     // One cursor for all 40 pixels. A second tap reverses from the current frame.
@@ -120,14 +121,20 @@ fun Rating(score: Int?, onChange: (Int) -> Unit) {
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(tr("Your rating"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-        AnimatedContent(score ?: 0, transitionSpec = {
-            val sign = if (targetState > initialState) 1 else -1
-            (fadeIn(tween(140)) + slideInVertically(tween(180)) { it * sign }) togetherWith
-                (fadeOut(tween(120)) + slideOutVertically(tween(160)) { -it * sign })
-        }, label = "Rating digits") { value ->
-            if (value == 0) Text("—", color = Muted, fontSize = 20.sp) else Counter(value)
+        Row(Modifier.heightIn(min = 44.dp).combinedClickable(
+            enabled = score != null,
+            interactionSource = remember { MutableInteractionSource() }, indication = null,
+            onLongClick = { tick(); onChange(null) }, onClick = {}
+        ), verticalAlignment = Alignment.CenterVertically) {
+            AnimatedContent(score ?: 0, transitionSpec = {
+                val sign = if (targetState > initialState) 1 else -1
+                (fadeIn(tween(140)) + slideInVertically(tween(180)) { it * sign }) togetherWith
+                    (fadeOut(tween(120)) + slideOutVertically(tween(160)) { -it * sign })
+            }, label = "Rating digits") { value ->
+                if (value == 0) Text("—", color = Muted, fontSize = 20.sp) else Counter(value)
+            }
+            Text(" / 10", style = Mono, color = Muted)
         }
-        Text(" / 10", style = Mono, color = Muted)
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp).selectableGroup()) {
         for (value in 1..10) {

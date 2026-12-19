@@ -170,9 +170,20 @@ class LibraryViewModel(app: Application, private val saved: SavedStateHandle) : 
     fun reorder(categoryId: String, ids: List<Long>) = execute("Could not save shelf order") {
         repository.reorder(categoryId, ids)
     }
-    fun rate(id: Long, value: Int) = execute("Could not save rating") { repository.rate(id, value) }
+    fun rate(id: Long, value: Int?) = execute("Could not save rating") { repository.rate(id, value) }
     fun stage(id: Long, value: Stage) = execute("Could not save status") { repository.stage(id, value) }
     private val edits = mutableMapOf<Long, Job>()
+
+    private val historyWrites = mutableMapOf<Long,Job>()
+    fun history(id: Long, raw:String, immediate:Boolean) {
+        historyWrites.remove(id)?.cancel()
+        fun save() = execute("Could not save description") { repository.history(id,raw) }
+        if (immediate) save() else historyWrites[id]=viewModelScope.launch {
+            delay(350)
+            historyWrites.remove(id)
+            save()
+        }
+    }
 
     fun describe(id: Long, text: String, immediate: Boolean) {
         edits.remove(id)?.cancel()

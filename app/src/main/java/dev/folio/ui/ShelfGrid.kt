@@ -121,6 +121,9 @@ internal fun ShelfGrid(
     dated: Boolean, move: ((Entry)->Unit)?, shareMonth: (String,List<Entry>)->Unit,
     toggle: (Long) -> Unit, requestDelete: (Long) -> Unit, saveOrder: (List<Long>) -> Unit
 ) {
+    val cellFraction = key(listMode) {
+        animateFloatAsState(1f / columns, spring(.94f, 470f), label = "Grid cell width")
+    }
     val drag = remember(grid, columns) { ShelfDrag(grid) }
     val tick = rememberTick()
     val editMode by rememberUpdatedState(editing)
@@ -217,11 +220,14 @@ internal fun ShelfGrid(
                 val released = landing?.takeIf { it.id == entry.id }
                 val lifted = held || released != null
                 val moves = if (lifted) Modifier.zIndex(1f)
-                    else if (editing) Modifier.animateItem(placementSpec = spring(dampingRatio = .92f, stiffness = 510f))
+                    else if (editing || !listMode) Modifier.animateItem(fadeInSpec = null, placementSpec = spring(dampingRatio = .94f, stiffness = 470f), fadeOutSpec = null)
                     else Modifier
                 LibraryItem(
-                    entry, compact, editing, held, listMode, { ((index-grid.firstVisibleItemIndex).coerceIn(0,20))*39 },
+                    entry, compact, columns >= 5, editing, held, listMode, { ((index-grid.firstVisibleItemIndex).coerceIn(0,20))*39 },
                     moves.then(if (entry.id==PRACTICE_ID) Modifier.guide(9) else Modifier).graphicsLayer {
+                        scaleX = cellFraction.value * columns
+                        scaleY = scaleX
+                        transformOrigin = TransformOrigin(0f, 0f)
                         val shift = when {
                             held -> drag.translation()
                             released != null -> released.from * released.fraction.value
@@ -268,6 +274,7 @@ internal fun ShelfGrid(
 private fun LibraryItem(
     entry: Entry,
     compact: Boolean,
+    tiny: Boolean,
     editing: Boolean,
     held: Boolean, listMode: Boolean, delay: () -> Int,
     modifier: Modifier,
@@ -315,14 +322,22 @@ private fun LibraryItem(
         }
         Box {
             MovingPoster(entry, delay = delay)
-            if (editing && move != null) MoveButton(move)
+            if (editing && move != null && !tiny) MoveButton(move)
             androidx.compose.animation.AnimatedVisibility(
                 editing, Modifier.align(Alignment.TopEnd),
                 enter = scaleIn(initialScale = .65f) + fadeIn(), exit = scaleOut() + fadeOut()
             ) {
                 TrashButton("Delete ${entry.title}", requestDelete)
             }
-            if (!editing) Ribbon(bookmark, entry.favorite, Modifier.align(Alignment.TopEnd), toggle = toggle)
+            if (!editing && !tiny) Ribbon(bookmark, entry.favorite, Modifier.align(Alignment.TopEnd), toggle = toggle)
+        }
+        if (tiny) {
+            if (editing && move != null) MoveButton(move)
+            else Row(Modifier.fillMaxWidth().padding(top=4.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+                StageMark(entry.stage,8.dp)
+                Text(entry.rating?.toString() ?: "–",style=Mono,fontSize=11.sp,color=if(entry.favorite) Signal else Ink)
+            }
+            return@Column
         }
         Row(
             Modifier.padding(top = 6.dp),

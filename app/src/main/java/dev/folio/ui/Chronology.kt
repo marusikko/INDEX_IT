@@ -39,11 +39,9 @@ internal fun CompletionDate(kind:Kind, value:String?, change:(String)->Unit) {
         Kind.BOOK -> "Finished reading"
         Kind.CUSTOM -> "By date"
     }
-    Row(Modifier.fillMaxWidth().clickable {
-        val day = value?.let { LocalDate.parse(it) } ?: LocalDate.now()
-        android.app.DatePickerDialog(context,{ _,y,m,d -> change(LocalDate.of(y,m+1,d).toString()) },
-            day.year,day.monthValue-1,day.dayOfMonth).show()
-    }.heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically) {
+    var picker by remember { mutableStateOf(false) }
+    if (picker) WheelDate(value,{picker=false}) { picker=false; change(it) }
+    Row(Modifier.fillMaxWidth().clickable { picker=true }.heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically) {
         SortMark(Order.DATE,Signal)
         Text(tr(label),Modifier.weight(1f).padding(horizontal=10.dp),style=Mono,color=Muted)
         Text(value?.let { localDateLabel(it) } ?: tr("No date"),color=Ink)

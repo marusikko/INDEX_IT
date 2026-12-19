@@ -1,5 +1,7 @@
 package dev.folio.ui
 
+import androidx.compose.ui.graphics.toArgb
+
 import android.content.*
 import android.graphics.*
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,7 +39,15 @@ internal fun layoutFor(count:Int): Pair<Int,Int> {
     return columns to width
 }
 
-private suspend fun render(context: Context, item: CollectionImage): File {
+private data class PosterPalette(
+    val background: Int = Sheet.toArgb(),
+    val foreground: Int = Ink.toArgb(),
+    val muted: Int = Muted.toArgb(),
+    val accent: Int = Signal.toArgb(),
+    val divider: Int = if (night) 0xff414145.toInt() else 0xffdedee1.toInt()
+)
+
+private suspend fun render(context: Context, item: CollectionImage, palette: PosterPalette): File {
     val (columns,gridWidth) = layoutFor(item.entries.size)
     val w = if (item.listMode) 1440 else gridWidth
     val gap = (w*.024f/columns).roundToInt().coerceAtLeast(1)
@@ -46,7 +56,7 @@ private suspend fun render(context: Context, item: CollectionImage): File {
     val ch = (cw/.71f).toInt()
     val head = w/5
     val text = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = palette.foreground
         textSize = w*.034f
         typeface = Typeface.DEFAULT_BOLD
     }
@@ -61,10 +71,10 @@ private suspend fun render(context: Context, item: CollectionImage): File {
     try {
         val c = Canvas(bitmap)
         c.scale(ratio.toFloat(),ratio.toFloat())
-        c.drawColor(0xff151517.toInt())
+        c.drawColor(palette.background)
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         p.typeface = Typeface.create(Typeface.MONOSPACE,Typeface.BOLD)
-        p.color = Color.WHITE
+        p.color = palette.foreground
         p.textSize = w*.034f
         c.drawText("INDEX_IT",margin.toFloat(),w*.077f,p)
         val digits = item.entries.size.toString().padStart(2,'0')
@@ -80,7 +90,7 @@ private suspend fun render(context: Context, item: CollectionImage): File {
         c.drawText(item.name,margin.toFloat(),baseline,p)
         var xMark = margin + p.measureText(item.name) + w*.021f
         p.textSize = w*.032f*scale
-        p.color = 0xffcacacd.toInt()
+        p.color = palette.muted
         c.drawText(item.status,xMark,baseline,p)
         xMark += p.measureText(item.status) + w*.013f
         val unit = w*.0019f
@@ -94,7 +104,7 @@ private suspend fun render(context: Context, item: CollectionImage): File {
             c.restore()
             xMark += w*.053f
         }
-        p.color = 0xffff493f.toInt()
+        p.color = palette.accent
         if (item.favorites) {
             c.drawPath(Path().apply {
                 moveTo(xMark,baseline-17*unit)
@@ -121,7 +131,7 @@ private suspend fun render(context: Context, item: CollectionImage): File {
             if (item.listMode) {
                 val left = margin.toFloat()
                 val right = w-left
-                p.color = 0xff414145.toInt()
+                p.color = palette.divider
                 p.strokeWidth = 2f
                 c.drawLine(left,top,right,top,p)
                 c.save()
@@ -129,7 +139,7 @@ private suspend fun render(context: Context, item: CollectionImage): File {
                 rows[i].draw(c)
                 c.restore()
                 val y = top+rows[i].height+w*.059f
-                p.color = 0xffcbcbcf.toInt()
+                p.color = palette.muted
                 p.textSize = w*.024f
                 c.drawText(tr(e.stage.label),left,y+p.textSize*.36f,p)
                 val score = e.rating?.let { "$it/10" } ?: "—/10"
@@ -137,7 +147,7 @@ private suspend fun render(context: Context, item: CollectionImage): File {
                 repeat(10) { n ->
                     val rated = n < (e.rating ?: 0)
                     p.style = if (rated) Paint.Style.FILL else Paint.Style.STROKE
-                    p.color = if (rated) 0xffff493f.toInt() else 0xff88888a.toInt()
+                    p.color = if (rated) palette.accent else 0xff88888a.toInt()
                     val sx = right-w*.39f + n*w*.028f
                     c.drawRect(sx,y-w*.011f,sx+w*.022f,y+w*.011f,p)
                 }
@@ -191,8 +201,9 @@ private suspend fun render(context: Context, item: CollectionImage): File {
 internal fun SharePoster(item: CollectionImage, close:()->Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var file by remember { mutableStateOf<File?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    val palette = remember(night) { PosterPalette() }
+    var file by remember(item, palette) { mutableStateOf<File?>(null) }
+    var failed by remember(item, palette) { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { uri ->
         if (uri != null) scope.launch {
             try { withContext(Dispatchers.IO) {
@@ -200,8 +211,8 @@ internal fun SharePoster(item: CollectionImage, close:()->Unit) {
             } } catch (_: Exception) { failed=true }
         }
     }
-    LaunchedEffect(item) {
-        if (item.entries.isNotEmpty()) try { file=withContext(Dispatchers.IO) { render(context,item) } }
+    LaunchedEffect(item, palette) {
+        if (item.entries.isNotEmpty()) try { file=withContext(Dispatchers.IO) { render(context,item,palette) } }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { failed=true }
         catch (_: OutOfMemoryError) { failed=true }

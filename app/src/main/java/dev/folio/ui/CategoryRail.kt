@@ -34,7 +34,9 @@ internal fun CategoryRail(
 ) {
     val tour = LocalGuide.current
     val index = categories.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
-    val position by animateFloatAsState(index.toFloat(), tween(460, easing = glide), label = "Floating selection")
+    val position by key(categories.map { it.id }) {
+        animateFloatAsState(index.toFloat(), tween(460, easing = glide), label = "Floating selection")
+    }
     var picker by remember(categories) { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf<Category?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -66,7 +68,7 @@ internal fun CategoryRail(
     BoxWithConstraints(modifier.fillMaxWidth().height(58.dp).clip(CircleShape)
         .background(if (night) Color(0xff343437) else Color(0xfffafafa)).padding(5.dp)) {
         val step = maxWidth / (categories.size + if (plus) 1 else 0)
-        Box(Modifier.offset { IntOffset((step.toPx() * position).roundToInt(),0) }
+        if (moving < 0) Box(Modifier.offset { IntOffset((step.toPx() * position).roundToInt(),0) }
             .width(step).fillMaxHeight().padding(vertical = 3.dp)
             .background(TabBlack, CircleShape))
         val stride = with(androidx.compose.ui.platform.LocalDensity.current) { step.toPx() }
@@ -125,8 +127,6 @@ internal fun CategoryRail(
                 Box(Modifier.weight(1f).fillMaxHeight().then(if (arrange != null) Modifier.guide(if (item.kind == Kind.CUSTOM) 2 else if (item.id == tour?.target) 0 else if (item.kind == Kind.BOOK) 1 else -1) else Modifier).zIndex(if (moving == i) 1f else 0f)
                     .graphicsLayer {
                         translationX = if (moving == i) delta else if (moving < 0) 0f else shift
-                        scaleX = if (moving == i) 1.18f else 1f
-                        scaleY = scaleX
                     }.semantics {
                     selected = chosen
                     contentDescription = item.displayTitle()
@@ -134,7 +134,16 @@ internal fun CategoryRail(
                     onClick { if (!chosen) onSelect(item); true }
                     if (setIcon != null && (categories.size > 1 || item.kind == Kind.CUSTOM)) onLongClick { picker = item.id; true }
                 }, contentAlignment = Alignment.Center) {
-                    CategoryMark(item.icon, { active }, 26.dp) { motion.value }
+                    // Keep the selection in the same translated layer even when a neighbour pushes it aside.
+                    if (moving >= 0 && chosen) {
+                        Box(Modifier.matchParentSize().padding(vertical = 3.dp).background(TabBlack, CircleShape))
+                    }
+                    Box(Modifier.graphicsLayer {
+                        scaleX = if (moving == i) 1.18f else 1f
+                        scaleY = scaleX
+                    }) {
+                        CategoryMark(item.icon, { active }, 26.dp) { motion.value }
+                    }
                     if (setIcon != null) {
                         DropdownMenu(picker == item.id, { picker = null; tour?.advance(2,3) }, shape = Tile, containerColor = Sheet) {
                             if (categories.size > 1 && tour == null) {

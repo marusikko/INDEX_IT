@@ -12,6 +12,22 @@ private fun labels(ru: String, es: String, de: String, fr: String, pt: String, j
     mapOf("ru" to ru, "es" to es, "de" to de, "fr" to fr, "pt" to pt, "ja" to ja, "zh" to zh)
 
 private val translations = mapOf(
+    "Add playthrough" to labels("Добавить новое прохождение", "Añadir partida", "Durchlauf hinzufügen", "Ajouter une partie", "Adicionar partida", "プレイを追加", "添加通关记录"),
+    "Add rewatch" to labels("Добавить пересмотр фильма", "Añadir revisión", "Erneut gesehen", "Ajouter un visionnage", "Adicionar revisão", "再視聴を追加", "添加重看记录"),
+    "Add reread" to labels("Добавить повторное прочтение", "Añadir relectura", "Erneut gelesen", "Ajouter une relecture", "Adicionar releitura", "再読を追加", "添加重读记录"),
+    "Shuffle" to labels("Случайный выбор", "Aleatorio", "Zufall", "Aléatoire", "Aleatório", "シャッフル", "随机"),
+    "Check updates" to labels("Проверить обновления", "Buscar actualizaciones", "Updates suchen", "Vérifier les mises à jour", "Buscar atualizações", "更新を確認", "检查更新"),
+    "Checking…" to labels("Проверяем…", "Comprobando…", "Prüfe…", "Vérification…", "Verificando…", "確認中…", "检查中…"),
+    "Up to date" to labels("Установлена последняя версия", "Última versión instalada", "Aktuell", "Version à jour", "Versão atual", "最新版です", "已是最新版本"),
+    "Update failed" to labels("Не удалось обновить приложение", "Error de actualización", "Update fehlgeschlagen", "Échec de la mise à jour", "Falha na atualização", "更新失敗", "更新失败"),
+    "Download" to labels("Скачать", "Descargar", "Herunterladen", "Télécharger", "Baixar", "ダウンロード", "下载"),
+    "Downloading" to labels("Скачивание", "Descargando", "Download läuft", "Téléchargement", "Baixando", "ダウンロード中", "下载中"),
+    "Install" to labels("Установить", "Instalar", "Installieren", "Installer", "Instalar", "インストール", "安装"),
+    "Allow installation, then tap Install" to labels("Разрешите установку и нажмите «Установить»", "Permite la instalación y pulsa Instalar", "Installation erlauben und Installieren antippen", "Autorisez puis appuyez sur Installer", "Autorize e toque em Instalar", "許可してインストールをタップ", "允许后点击安装"),
+    "This date is earlier than the original playthrough. Keep it?" to labels("Вы выбрали дату раньше основного прохождения. Оставить?", "Es anterior a la fecha original. ¿Guardar?", "Vor dem ersten Datum. Behalten ?", "Date antérieure à la première. Conserver ?", "Data anterior à original. Manter?", "最初の日付より前です。保存しますか？", "比首次日期早，保留吗？"),
+    "This date is earlier than the original viewing. Keep it?" to labels("Вы выбрали дату раньше первого просмотра. Оставить?", "Es anterior a la fecha original. ¿Guardar?", "Vor dem ersten Datum. Behalten ?", "Date antérieure à la première. Conserver ?", "Data anterior à original. Manter?", "最初の日付より前です。保存しますか？", "比首次日期早，保留吗？"),
+    "This date is earlier than the original reading. Keep it?" to labels("Вы выбрали дату раньше первого прочтения. Оставить?", "Es anterior a la fecha original. ¿Guardar?", "Vor dem ersten Datum. Behalten ?", "Date antérieure à la première. Conserver ?", "Data anterior à original. Manter?", "最初の日付より前です。保存しますか？", "比首次日期早，保留吗？"),
+    "This date is earlier than the original date. Keep it?" to labels("Вы выбрали дату раньше основной записи. Оставить?", "Es anterior a la fecha original. ¿Guardar?", "Vor dem ersten Datum. Behalten ?", "Date antérieure à la première. Conserver ?", "Data anterior à original. Manter?", "最初の日付より前です。保存しますか？", "比首次日期早，保留吗？"),
     "By date" to labels("По дате","Por fecha","Nach Datum","Par date","Por data","日付順","按日期"),
     "No date" to labels("Без даты","Sin fecha","Ohne Datum","Sans date","Sem data","日付なし","无日期"),
     "Move to" to labels("Переместить в","Mover a","Verschieben nach","Déplacer vers","Mover para","移動先","移动到"),

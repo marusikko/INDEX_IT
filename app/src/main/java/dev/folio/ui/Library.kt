@@ -27,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -146,12 +147,13 @@ fun Library(
     var cellWidth by remember(preferences) { mutableFloatStateOf(preferences.getFloat("cell-width", 0f)) }
     val focus = LocalFocusManager.current
     var target by remember(pager) { mutableStateOf<Int?>(null) }
+    var cinema by remember { mutableStateOf<CinemaSession?>(null) }
     Surface(Modifier.fillMaxSize(), color = Paper, contentColor = Ink) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
             BoxWithConstraints(Modifier.widthIn(max = 1100.dp).fillMaxSize()) {
                 val width = (maxWidth.value - 28).coerceAtLeast(1f)
-                val maxColumns = ((width + 8) / 82).toInt().coerceAtLeast(1)
-                val minColumns = ceil(width / 360f).toInt().coerceIn(1, maxColumns)
+                val maxColumns = maxOf(6, ((width + 8) / 82).toInt())
+                val minColumns = minOf(2, maxColumns)
                 val columns = if (listMode) 1 else (if (cellWidth > 0) (width / cellWidth).roundToInt()
                     else ((width + 14) / 117).toInt()).coerceIn(minColumns, maxColumns)
                 val resize by rememberUpdatedState { delta: Int ->
@@ -205,7 +207,7 @@ fun Library(
                         userScrollEnabled = !editing,
                         modifier = Modifier.fillMaxSize()
                             .offset { IntOffset(0, (pixels - scrolls[page].hidden).roundToInt()) }
-                            .resizeGrid { resize(it) }
+
                             .semantics {
                                 customActions = buildList {
                                     if (columns < maxColumns) add(CustomAccessibilityAction(tr("Smaller covers")) { resize(1) })
@@ -229,7 +231,35 @@ fun Library(
                                 EmptyPage(category, filter, change)
                             } else key(filter.order, filter.query, filter.favorites, filter.status) {
                                 val grid = rememberLazyGridState()
-                                Box(Modifier.nestedScroll(scrolls[index])) {
+                                val zoom by rememberUpdatedState<(Int, Offset) -> Unit> { direction, point ->
+                                    if (!listMode && !editing && guide == null && cinema == null) {
+                                        if (direction < 0 && columns == minColumns) {
+                                            val cell = grid.layoutInfo.visibleItemsInfo.filter { it.key is Long }
+                                                .minByOrNull {
+                                                    val dx = point.x - it.offset.x - it.size.width/2f
+                                                    val dy = point.y - it.offset.y - grid.layoutInfo.beforeContentPadding - it.size.height/2f
+                                                    dx*dx + dy*dy
+                                                }
+                                            val start = entries.indexOfFirst { it.id == cell?.key }.coerceAtLeast(0)
+                                            cinema = CinemaSession(entries,start,grid,filter.order == Order.DATE)
+                                            tick()
+                                        } else resize(direction)
+                                    }
+                                }
+                                var pivot by remember { mutableStateOf(Offset.Zero) }
+                                var pinch by remember { mutableFloatStateOf(1f) }
+                                val pinchScale = animateFloatAsState(pinch, spring(1f, 950f), label = "Pinch")
+                                val enabled by rememberUpdatedState(!listMode && !editing && guide == null && cinema == null)
+                                Box(Modifier.nestedScroll(scrolls[index]).resizeGrid({ factor, center ->
+                                    if (enabled && factor != 1f) pivot = center
+                                    pinch = if (enabled) 1f + (factor - 1f) * .7f else 1f
+                                }) { step, at -> zoom(step,at) }.graphicsLayer {
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
+                                        (pivot.x / size.width.coerceAtLeast(1f)).coerceIn(0f,1f),
+                                        (pivot.y / size.height.coerceAtLeast(1f)).coerceIn(0f,1f))
+                                    scaleX = pinchScale.value
+                                    scaleY = scaleX
+                                }) {
                                 ShelfGrid(
                                     listMode, grid, entries, columns, compact, filter.order == Order.SHELF,
                                     editing = editing && index == page, edit = {
@@ -281,12 +311,15 @@ fun Library(
                 }
             }
         }
+        cinema?.let { session ->
+            Cinema(session, close={cinema=null}, open={ cinema=null; open(it) })
+        }
     }
 }
 
 // Intercept only multi-touch. A single finger still belongs to the pager, grid or tile.
 // Keep consuming after one finger lifts to avoid opening an entry at the end of a pinch.
-private fun Modifier.resizeGrid(onStep: (Int) -> Unit) = pointerInput(Unit) {
+internal fun Modifier.resizeGrid(onScale: (Float, Offset) -> Unit = { _, _ -> }, onStep: (Int, Offset) -> Unit) = pointerInput(Unit) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         var pinching = false
@@ -295,12 +328,15 @@ private fun Modifier.resizeGrid(onStep: (Int) -> Unit) = pointerInput(Unit) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             if (event.changes.count { it.pressed } >= 2) {
                 pinching = true
-                accumulated *= event.calculateZoom()
+                val delta = event.calculateZoom()
+                if (delta.isFinite() && delta > 0f) accumulated *= delta
                 if (accumulated < .82f || accumulated > 1.22f) {
-                    onStep(if (accumulated < 1f) 1 else -1)
+                    onStep(if (accumulated < 1f) 1 else -1,event.calculateCentroid())
                     accumulated = 1f
                 }
-            }
+                val center = event.calculateCentroid(useCurrent = true)
+                if (center.x.isFinite() && center.y.isFinite()) onScale(accumulated, center)
+            } else if (pinching) onScale(1f, Offset.Zero)
             if (pinching) event.changes.forEach { it.consume() }
         } while (event.changes.any { it.pressed })
     }

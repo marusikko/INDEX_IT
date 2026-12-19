@@ -129,13 +129,19 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
         check(dao.updateStage(id, value) == 1)
     }
 
+    suspend fun history(id: Long, raw:String) = serialized {
+        val entry = dao.find(id) ?: return@serialized
+        val notes = decodeNotes(raw)
+        check(dao.update(entry.copy(history=raw.takeIf { notes.isNotEmpty() })) == 1)
+    }
+
     suspend fun describe(id: Long, text: String) = serialized {
         require(text.length <= 20_000)
         check(dao.updateDescription(id, text) == 1)
     }
 
-    suspend fun rate(id: Long, rating: Int) = serialized {
-        require(rating in 1..10)
+    suspend fun rate(id: Long, rating: Int?) = serialized {
+        require(rating == null || rating in 1..10)
         check(dao.rate(id, rating) == 1)
     }
 
@@ -205,7 +211,7 @@ class LibraryRepository(private val db: LibraryDatabase, context: Context) {
     suspend fun edit(draft: Entry, cover: CoverChoice?) = serialized {
         val old = checkNotNull(dao.find(draft.id))
         require(dao.categories().any { it.id == draft.categoryId && (it.kind == draft.kind || old.kind == draft.kind) })
-        val next = draft.copy(drawingPath = old.drawingPath, favorite = old.favorite,
+        val next = draft.copy(history = old.history, drawingPath = old.drawingPath, favorite = old.favorite,
             shelfPosition = if (old.categoryId == draft.categoryId) old.shelfPosition
                 else (dao.positions(draft.categoryId).lastOrNull()?.shelfPosition ?: -1L) + 1)
         next.validate()

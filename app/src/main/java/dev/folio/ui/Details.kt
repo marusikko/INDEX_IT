@@ -66,11 +66,12 @@ fun Details(
     entry: Entry,
     categoryName: String,
     back: () -> Unit,
-    rate: (Int) -> Unit,
+    rate: (Int?) -> Unit,
     paint: () -> Unit,
     delete: () -> Unit,
     edit: () -> Unit,
     stage: (Stage) -> Unit,
+    history: (String, Boolean) -> Unit,
     describe: (String, Boolean) -> Unit
 ) {
     var swipe by remember { mutableFloatStateOf(1f) }
@@ -142,12 +143,12 @@ fun Details(
                     Row(body, horizontalArrangement = Arrangement.spacedBy(32.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(.85f)) { artwork() }
-                        Column(Modifier.weight(1.15f)) { EntryInfo(entry, rate, stage, describe) }
+                        Column(Modifier.weight(1.15f)) { EntryInfo(entry, rate, stage, history, describe) }
                     }
                 } else {
                     Column(body, verticalArrangement = Arrangement.spacedBy(24.dp)) {
                         artwork()
-                        Column { EntryInfo(entry, rate, stage, describe) }
+                        Column { EntryInfo(entry, rate, stage, history, describe) }
                     }
                 }
             }
@@ -167,7 +168,8 @@ private fun Modifier.dotPaper() = background(Paper).drawBehind {
 
 @Composable
 private fun EntryInfo(
-    entry: Entry, rate: (Int) -> Unit, stage: (Stage) -> Unit,
+    entry: Entry, rate: (Int?) -> Unit, stage: (Stage) -> Unit,
+    history: (String, Boolean) -> Unit,
     describe: (String, Boolean) -> Unit
 ) {
     val detail = when (entry.kind) {
@@ -192,6 +194,7 @@ private fun EntryInfo(
     Spacer(Modifier.height(16.dp))
     entry.finishedOn?.let { Text(localDateLabel(it), color=Muted,style=Mono) }
     Description(entry, describe)
+    HistoryNotes(entry,history)
 }
 
 @Composable
@@ -251,7 +254,7 @@ fun CreateEntry(
     LaunchedEffect(selected?.id, categoryId) {
         fetching = false
         val hit = selected ?: return@LaunchedEffect
-        if (!hit.id.startsWith("Q")) return@LaunchedEffect
+        if (!hit.id.startsWith("Q") && !hit.id.startsWith("steam:")) return@LaunchedEffect
         fetching = true
         try {
             val detailed = Catalog.metadata(kind, hit)
@@ -266,7 +269,7 @@ fun CreateEntry(
     }
     val badYear = year.isNotEmpty() && (year.toIntOrNull() ?: 0) !in 1..9999
     val badMinutes = kind == Kind.MOVIE && minutes.isNotEmpty() && (minutes.toIntOrNull() ?: 0) !in 1..999999
-    val canSave = categoryId == category.id && !saving && title.isNotBlank() && !badYear && !badMinutes
+    val canSave = !(fetching && selected?.id?.startsWith("steam:") == true && year.isBlank()) && categoryId == category.id && !saving && title.isNotBlank() && !badYear && !badMinutes
 
     BackHandler(enabled = saving) {}
     Surface(Modifier.fillMaxSize()) {

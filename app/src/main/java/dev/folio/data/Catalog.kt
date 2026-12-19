@@ -123,6 +123,22 @@ private fun Page.toItem(kind: Kind): CatalogItem? {
     return CatalogItem(id, name, yearPattern.find(hints)?.value?.toIntOrNull(), photo)
 }
 
+internal fun steamYear(root: JsonObject, id: Long): Int? {
+    val date = root[id.toString()]?.jsonObject?.get("data")?.jsonObject
+        ?.get("release_date")?.jsonObject?.get("date")?.jsonPrimitive?.content ?: return null
+    return yearPattern.find(date)?.value?.toIntOrNull()
+}
+
+internal fun matchSteamYears(items: List<CatalogItem>): List<CatalogItem> {
+    fun key(title: String) = titleKey(title.replace("™","").replace("®",""))
+    val years = items.filter { it.year != null && !it.id.startsWith("steam:") }
+        .groupBy { key(it.title) }
+    return items.map { item ->
+        if (!item.id.startsWith("steam:") || item.year != null) item
+        else item.copy(year = years[key(item.title)]?.mapNotNull { it.year }?.distinct()?.singleOrNull())
+    }
+}
+
 object Catalog {
     private val api by lazy {
         val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
@@ -196,7 +212,7 @@ object Catalog {
             val groups = calls.map { call -> async { withTimeoutOrNull(3200) { optional(call) } } }
                 .awaitAll().filterNotNull()
             check(groups.isNotEmpty())
-            (0 until (groups.maxOfOrNull { it.size } ?: 0)).flatMap { i -> groups.mapNotNull { it.getOrNull(i) } }
+            matchSteamYears((0 until (groups.maxOfOrNull { it.size } ?: 0)).flatMap { i -> groups.mapNotNull { it.getOrNull(i) } })
         } else lookup()
         rankResults(results, title).also { if (it.isNotEmpty()) cache.put(key, it) }
     }
@@ -288,6 +304,19 @@ object Catalog {
 
     // Enrich only the selected item. A partial response must not prevent manual entry.
     suspend fun metadata(kind: Kind, hit: CatalogItem): CatalogItem = withContext(Dispatchers.IO) {
+        if (kind == Kind.GAME && hit.id.startsWith("steam:")) {
+            val id = hit.id.substringAfter(':').toLongOrNull() ?: return@withContext hit
+            if (hit.year != null) return@withContext hit
+            val year = withTimeoutOrNull(6000) { optional {
+                steamYear(api.work("https://store.steampowered.com/api/appdetails?appids=$id&filters=release_date&l=english&cc=us"), id)
+            } } ?: withTimeoutOrNull(3500) { optional {
+                val name = hit.title.replace("™","").replace("®","")
+                val wiki = wikipedia(kind, name, if (russian.containsMatchIn(name)) "ru" else "en")
+                    .distinctBy { it.id }.singleOrNull { titleKey(it.title) == titleKey(name) }
+                wiki?.year ?: wiki?.let { metadata(kind, it).year }
+            } }
+            return@withContext hit.copy(year = year)
+        }
         if (!hit.id.startsWith("Q")) return@withContext hit
         val lang = if (russian.containsMatchIn(hit.title)) "ru" else "en"
         val claims = optional {

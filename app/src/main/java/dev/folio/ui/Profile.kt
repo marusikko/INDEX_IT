@@ -61,6 +61,9 @@ fun ProfilePanel(
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
+    val rotation = remember { Animatable(0f) }
+    val checkScope = rememberCoroutineScope()
+    var manualCheck by remember { mutableStateOf(false) }
     var update by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(context) {
         (context as? androidx.lifecycle.LifecycleOwner)?.lifecycle?.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -70,6 +73,7 @@ fun ProfilePanel(
             }
         } ?: run { update = Updates.check(context.applicationContext) }
     }
+    if (manualCheck) UpdateDialog({manualCheck=false}) { update=it }
     var name by remember { mutableStateOf(prefs.getString("name", null) ?: "My library") }
     val pickPhoto = rememberPhotoPicker()
     val avatar = avatarModel()
@@ -259,10 +263,29 @@ fun ProfilePanel(
                     }.heightIn(min = 50.dp).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
                         Text("↗", color = Signal, fontSize = 21.sp)
                         Column(Modifier.weight(1f).padding(start=14.dp)) {
-                            Text(tr("GitHub releases"))
+                            Text(tr("GitHub releases").replace(" GitHub","\nGitHub").replace("GitHub ","GitHub\n").replace("GitHub-","GitHub\n"), lineHeight=19.sp)
                             update?.let { Text(tr("Update available")+" "+it, color=Signal, fontSize=12.sp) }
                         }
                         Text("v" + dev.folio.BuildConfig.VERSION_NAME, style=Mono, color=Muted)
+                        IconButton(enabled = !manualCheck && !rotation.isRunning, onClick = {
+                            checkScope.launch {
+                                rotation.snapTo(0f)
+                                rotation.animateTo(1080f, tween(950, easing = FastOutSlowInEasing))
+                                manualCheck = true
+                            }
+                        }, modifier = Modifier.semantics { contentDescription = tr("Check updates") }) {
+                            Canvas(Modifier.size(24.dp).graphicsLayer { rotationZ = rotation.value }) {
+                                val r = size.width / 2
+                                val w = 2.dp.toPx()
+                                drawArc(Signal,0f,300f,false,Offset(r*.25f,r*.25f),Size(r*1.5f,r*1.5f),style=Stroke(w))
+                                drawPath(Path().apply {
+                                    moveTo(r*1.68f,r*.55f)
+                                    lineTo(r*1.02f,r*.61f)
+                                    lineTo(r*1.42f,-r*.01f)
+                                    close()
+                                },Signal)
+                            }
+                        }
                     }
                     Row(row.clickable { dismiss(); tutorial() }.heightIn(min = 50.dp).padding(horizontal=16.dp),
                         verticalAlignment=Alignment.CenterVertically) {

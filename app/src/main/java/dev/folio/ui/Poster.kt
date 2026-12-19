@@ -20,7 +20,7 @@ import java.io.File
 import androidx.compose.ui.unit.*
 import dev.folio.data.*
 
-private val colors = listOf(
+internal val posterColors = listOf(
     0xffe62b22, 0xffcf7738, 0xff404c50, 0xfff07a38, 0xff749ca1, 0xff76757a,
     0xffbd653a, 0xff657676, 0xff383d48, 0xffe6443a, 0xff234961, 0xffc33424,
     0xff334189, 0xff49889c
@@ -53,8 +53,8 @@ fun Poster(entry: Entry) {
         Cover(File(it), drawing = it == entry.drawingPath)
         return
     }
-    val index = Math.floorMod(entry.id - 1, colors.size.toLong()).toInt()
-    val tone = Color(colors.getOrElse(index) { 0xff565960 })
+    val index = Math.floorMod(entry.id - 1, posterColors.size.toLong()).toInt()
+    val tone = Color(posterColors.getOrElse(index) { 0xff565960 })
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(.71f).clip(Tile).background(tone)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width

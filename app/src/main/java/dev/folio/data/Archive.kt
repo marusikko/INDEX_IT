@@ -63,6 +63,7 @@ internal fun writeArchive(output: OutputStream, entries: List<Entry>, categories
             e.author?.let { json.name("author").value(it) }
             e.minutes?.let { json.name("minutes").value(it.toLong()) }
             json.name("description").value(e.description)
+            e.history?.let { json.name("history").value(it) }
             e.finishedOn?.let { json.name("finishedOn").value(it) }
             e.catalogId?.let { json.name("catalogId").value(it) }
             e.creator?.let { json.name("creator").value(it) }
@@ -103,6 +104,7 @@ private fun JsonReader.record(): Record {
     var author: String? = null
     var hasCover: Boolean? = null
     var drawing = false
+    var history: String? = null
     var finishedOn: String? = null
     var description = ""
     var catalogId: String? = null
@@ -128,6 +130,7 @@ private fun JsonReader.record(): Record {
             "minutes" -> minutes = nextInt()
             "drawing" -> drawing = nextBoolean()
             "cover" -> hasCover = nextBoolean()
+            "history" -> history = nextString()
             "finishedOn" -> finishedOn = nextString()
             "description" -> description = nextString()
             "catalogId" -> catalogId = nextString()
@@ -140,7 +143,7 @@ private fun JsonReader.record(): Record {
     val entry = Entry(
         requireNotNull(id), requireNotNull(title), requireNotNull(kind), requireNotNull(year),
         requireNotNull(stage), rating, requireNotNull(favorite), platform, minutes, author,
-        finishedOn = finishedOn, description = description, catalogId = catalogId, creator = creator, genres = genres,
+        history = history, finishedOn = finishedOn, description = description, catalogId = catalogId, creator = creator, genres = genres,
         categoryId = categoryId ?: requireNotNull(kind).name, shelfPosition = position ?: requireNotNull(id)
     )
     entry.validate()

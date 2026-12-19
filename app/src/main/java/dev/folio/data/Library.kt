@@ -67,12 +67,14 @@ data class Entry(
     @ColumnInfo(defaultValue = "''") val categoryId: String = kind.name,
     @ColumnInfo(defaultValue = "0") val shelfPosition: Long = id,
     val drawingPath: String? = null,
-    val finishedOn: String? = null
+    val finishedOn: String? = null,
+    val history: String? = null
 ) {
     internal fun validate() {
         require(id > 0 && title.isNotBlank() && title.length <= 1024)
         require(shelfPosition >= 0)
         require(categoryId.startsWith("user/") || Category.defaults.any { it.id == categoryId })
+        history?.let { decodeNotes(it) }
         finishedOn?.let { require(it.length == 10 && java.time.LocalDate.parse(it).year in 1..9999) }
         require(year in 0..9999 && (rating == null || rating in 1..10))
         require(minutes == null || (kind == Kind.MOVIE && minutes in 1..999999))
@@ -145,7 +147,7 @@ interface LibraryDao {
     suspend fun toggle(id: Long)
 
     @Query("UPDATE Entry SET rating = :rating WHERE id = :id")
-    suspend fun rate(id: Long, rating: Int): Int
+    suspend fun rate(id: Long, rating: Int?): Int
 
     @Query("UPDATE Entry SET stage = :stage WHERE id = :id")
     suspend fun updateStage(id: Long, stage: Stage): Int
@@ -163,11 +165,16 @@ interface LibraryDao {
     suspend fun delete(id: Long)
 }
 
-@Database(entities = [Entry::class, SeedMarker::class, Category::class], version = 7)
+@Database(entities = [Entry::class, SeedMarker::class, Category::class], version = 8)
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao
 
     companion object {
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Entry ADD COLUMN history TEXT")
+            }
+        }
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE Entry ADD COLUMN finishedOn TEXT")
