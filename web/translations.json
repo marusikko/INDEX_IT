@@ -1,0 +1,2135 @@
+{
+  "Add playthrough": {
+    "ru": "Добавить новое прохождение",
+    "es": "Añadir partida",
+    "de": "Durchlauf hinzufügen",
+    "fr": "Ajouter une partie",
+    "pt": "Adicionar partida",
+    "ja": "プレイを追加",
+    "zh": "添加通关记录"
+  },
+  "Add rewatch": {
+    "ru": "Добавить пересмотр фильма",
+    "es": "Añadir revisión",
+    "de": "Erneut gesehen",
+    "fr": "Ajouter un visionnage",
+    "pt": "Adicionar revisão",
+    "ja": "再視聴を追加",
+    "zh": "添加重看记录"
+  },
+  "Add reread": {
+    "ru": "Добавить повторное прочтение",
+    "es": "Añadir relectura",
+    "de": "Erneut gelesen",
+    "fr": "Ajouter une relecture",
+    "pt": "Adicionar releitura",
+    "ja": "再読を追加",
+    "zh": "添加重读记录"
+  },
+  "Shuffle": {
+    "ru": "Случайный выбор",
+    "es": "Aleatorio",
+    "de": "Zufall",
+    "fr": "Aléatoire",
+    "pt": "Aleatório",
+    "ja": "シャッフル",
+    "zh": "随机"
+  },
+  "Check updates": {
+    "ru": "Проверить обновления",
+    "es": "Buscar actualizaciones",
+    "de": "Updates suchen",
+    "fr": "Vérifier les mises à jour",
+    "pt": "Buscar atualizações",
+    "ja": "更新を確認",
+    "zh": "检查更新"
+  },
+  "Checking…": {
+    "ru": "Проверяем…",
+    "es": "Comprobando…",
+    "de": "Prüfe…",
+    "fr": "Vérification…",
+    "pt": "Verificando…",
+    "ja": "確認中…",
+    "zh": "检查中…"
+  },
+  "Up to date": {
+    "ru": "Установлена последняя версия",
+    "es": "Última versión instalada",
+    "de": "Aktuell",
+    "fr": "Version à jour",
+    "pt": "Versão atual",
+    "ja": "最新版です",
+    "zh": "已是最新版本"
+  },
+  "Update failed": {
+    "ru": "Не удалось обновить приложение",
+    "es": "Error de actualización",
+    "de": "Update fehlgeschlagen",
+    "fr": "Échec de la mise à jour",
+    "pt": "Falha na atualização",
+    "ja": "更新失敗",
+    "zh": "更新失败"
+  },
+  "Download": {
+    "ru": "Скачать",
+    "es": "Descargar",
+    "de": "Herunterladen",
+    "fr": "Télécharger",
+    "pt": "Baixar",
+    "ja": "ダウンロード",
+    "zh": "下载"
+  },
+  "Downloading": {
+    "ru": "Скачивание",
+    "es": "Descargando",
+    "de": "Download läuft",
+    "fr": "Téléchargement",
+    "pt": "Baixando",
+    "ja": "ダウンロード中",
+    "zh": "下载中"
+  },
+  "Install": {
+    "ru": "Установить",
+    "es": "Instalar",
+    "de": "Installieren",
+    "fr": "Installer",
+    "pt": "Instalar",
+    "ja": "インストール",
+    "zh": "安装"
+  },
+  "Allow installation, then tap Install": {
+    "ru": "Разрешите установку и нажмите «Установить»",
+    "es": "Permite la instalación y pulsa Instalar",
+    "de": "Installation erlauben und Installieren antippen",
+    "fr": "Autorisez puis appuyez sur Installer",
+    "pt": "Autorize e toque em Instalar",
+    "ja": "許可してインストールをタップ",
+    "zh": "允许后点击安装"
+  },
+  "This date is earlier than the original playthrough. Keep it?": {
+    "ru": "Вы выбрали дату раньше основного прохождения. Оставить?",
+    "es": "Es anterior a la fecha original. ¿Guardar?",
+    "de": "Vor dem ersten Datum. Behalten ?",
+    "fr": "Date antérieure à la première. Conserver ?",
+    "pt": "Data anterior à original. Manter?",
+    "ja": "最初の日付より前です。保存しますか？",
+    "zh": "比首次日期早，保留吗？"
+  },
+  "This date is earlier than the original viewing. Keep it?": {
+    "ru": "Вы выбрали дату раньше первого просмотра. Оставить?",
+    "es": "Es anterior a la fecha original. ¿Guardar?",
+    "de": "Vor dem ersten Datum. Behalten ?",
+    "fr": "Date antérieure à la première. Conserver ?",
+    "pt": "Data anterior à original. Manter?",
+    "ja": "最初の日付より前です。保存しますか？",
+    "zh": "比首次日期早，保留吗？"
+  },
+  "This date is earlier than the original reading. Keep it?": {
+    "ru": "Вы выбрали дату раньше первого прочтения. Оставить?",
+    "es": "Es anterior a la fecha original. ¿Guardar?",
+    "de": "Vor dem ersten Datum. Behalten ?",
+    "fr": "Date antérieure à la première. Conserver ?",
+    "pt": "Data anterior à original. Manter?",
+    "ja": "最初の日付より前です。保存しますか？",
+    "zh": "比首次日期早，保留吗？"
+  },
+  "This date is earlier than the original date. Keep it?": {
+    "ru": "Вы выбрали дату раньше основной записи. Оставить?",
+    "es": "Es anterior a la fecha original. ¿Guardar?",
+    "de": "Vor dem ersten Datum. Behalten ?",
+    "fr": "Date antérieure à la première. Conserver ?",
+    "pt": "Data anterior à original. Manter?",
+    "ja": "最初の日付より前です。保存しますか？",
+    "zh": "比首次日期早，保留吗？"
+  },
+  "By date": {
+    "ru": "По дате",
+    "es": "Por fecha",
+    "de": "Nach Datum",
+    "fr": "Par date",
+    "pt": "Por data",
+    "ja": "日付順",
+    "zh": "按日期"
+  },
+  "No date": {
+    "ru": "Без даты",
+    "es": "Sin fecha",
+    "de": "Ohne Datum",
+    "fr": "Sans date",
+    "pt": "Sem data",
+    "ja": "日付なし",
+    "zh": "无日期"
+  },
+  "Move to": {
+    "ru": "Переместить в",
+    "es": "Mover a",
+    "de": "Verschieben nach",
+    "fr": "Déplacer vers",
+    "pt": "Mover para",
+    "ja": "移動先",
+    "zh": "移动到"
+  },
+  "Finished playing": {
+    "ru": "Дата прохождения",
+    "es": "Fecha de finalización",
+    "de": "Durchgespielt am",
+    "fr": "Terminé le",
+    "pt": "Concluído em",
+    "ja": "クリア日",
+    "zh": "通关日期"
+  },
+  "Watched on": {
+    "ru": "Дата просмотра",
+    "es": "Fecha de visionado",
+    "de": "Gesehen am",
+    "fr": "Vu le",
+    "pt": "Assistido em",
+    "ja": "視聴日",
+    "zh": "观看日期"
+  },
+  "Finished reading": {
+    "ru": "Дата прочтения",
+    "es": "Fecha de lectura",
+    "de": "Gelesen am",
+    "fr": "Lu le",
+    "pt": "Lido em",
+    "ja": "読了日",
+    "zh": "读完日期"
+  },
+  "What stood out in this game?": {
+    "ru": "Что запомнилось в этой игре?",
+    "es": "¿Qué recuerdas del juego?",
+    "de": "Was bleibt vom Spiel in Erinnerung?",
+    "fr": "Que retiens-tu de ce jeu ?",
+    "pt": "O que marcou você neste jogo?",
+    "ja": "ゲームで印象に残ったことは？",
+    "zh": "游戏中什么让你印象深刻？"
+  },
+  "Which scene stayed with you?": {
+    "ru": "Какая сцена запомнилась больше всего?",
+    "es": "¿Qué escena recuerdas más?",
+    "de": "Welche Szene blieb dir im Kopf?",
+    "fr": "Quelle scène t’a marqué ?",
+    "pt": "Qual cena ficou na memória?",
+    "ja": "心に残ったシーンは？",
+    "zh": "哪一幕令你难忘？"
+  },
+  "What stayed with you from this book?": {
+    "ru": "Что запомнилось из этой книги?",
+    "es": "¿Qué recuerdas del libro?",
+    "de": "Was bleibt dir vom Buch in Erinnerung?",
+    "fr": "Que retiens-tu du livre ?",
+    "pt": "O que ficou deste livro?",
+    "ja": "本で心に残ったことは？",
+    "zh": "这本书中什么让你印象深刻？"
+  },
+  "What stood out?": {
+    "ru": "Что запомнилось больше всего?",
+    "es": "¿Qué destacarías?",
+    "de": "Was fiel dir auf?",
+    "fr": "Que retiens-tu ?",
+    "pt": "O que se destacou?",
+    "ja": "印象に残ったことは？",
+    "zh": "什么令你难忘？"
+  },
+  "What surprised you?": {
+    "ru": "Что тебя удивило?",
+    "es": "¿Qué te sorprendió?",
+    "de": "Was hat dich überrascht?",
+    "fr": "Qu’est-ce qui t’a surpris ?",
+    "pt": "O que te surpreendeu?",
+    "ja": "驚いたことは？",
+    "zh": "什么让你惊讶？"
+  },
+  "What would you tell a friend?": {
+    "ru": "Что бы ты рассказал другу?",
+    "es": "¿Qué le contarías a un amigo?",
+    "de": "Was würdest du Freunden erzählen?",
+    "fr": "Qu’en dirais-tu à un ami ?",
+    "pt": "O que contaria a um amigo?",
+    "ja": "友達に何を伝えたい？",
+    "zh": "你会怎样向朋友介绍？"
+  },
+  "Who was your favorite character?": {
+    "ru": "Какой персонаж понравился больше всего?",
+    "es": "¿Quién fue tu personaje favorito?",
+    "de": "Wer war deine Lieblingsfigur?",
+    "fr": "Quel personnage as-tu préféré ?",
+    "pt": "Qual foi seu personagem favorito?",
+    "ja": "好きな登場人物は？",
+    "zh": "你最喜欢哪个角色？"
+  },
+  "Delete permanently": {
+    "ru": "Удалить навсегда",
+    "es": "Eliminar definitivamente",
+    "de": "Endgültig löschen",
+    "fr": "Supprimer définitivement",
+    "pt": "Excluir definitivamente",
+    "ja": "完全に削除",
+    "zh": "永久删除"
+  },
+  "Permanent list warning": {
+    "ru": "Список и все его записи будут удалены с этого устройства. Отменить удаление нельзя. Чтобы сохранить записи, сначала нажмите на значок профиля справа вверху и выберите «Экспорт».",
+    "es": "Se borrarán la lista y sus entradas de este dispositivo sin posibilidad de deshacer. Para guardarlas, abre el perfil arriba a la derecha y exporta la biblioteca.",
+    "de": "Liste und Einträge werden auf diesem Gerät unwiderruflich gelöscht. Zur Sicherung oben rechts das Profil öffnen und die Bibliothek exportieren.",
+    "fr": "La liste et ses fiches seront définitivement supprimées de cet appareil. Pour les conserver, ouvrez le profil en haut à droite et exportez la bibliothèque.",
+    "pt": "A lista e os itens serão apagados deste dispositivo sem opção de desfazer. Para salvá-los, abra o perfil no canto superior direito e exporte a biblioteca.",
+    "ja": "この端末からリストと全項目を完全に削除します。元に戻せません。保存するには右上のプロフィールからライブラリをエクスポートしてください。",
+    "zh": "将从本设备永久删除该列表及所有条目，无法撤销。请先点击右上角的个人资料图标并导出资料库以备份。"
+  },
+  "Update available": {
+    "ru": "Доступно обновление",
+    "es": "Actualización disponible",
+    "de": "Update verfügbar",
+    "fr": "Mise à jour disponible",
+    "pt": "Atualização disponível",
+    "ja": "アップデートあり",
+    "zh": "有可用更新"
+  },
+  "Add category": {
+    "ru": "Добавить категорию",
+    "es": "Añadir categoría",
+    "de": "Kategorie hinzufügen",
+    "fr": "Ajouter une catégorie",
+    "pt": "Adicionar categoria",
+    "ja": "カテゴリを追加",
+    "zh": "添加分类"
+  },
+  "New custom list": {
+    "ru": "Новый список",
+    "es": "Nueva lista",
+    "de": "Neue Liste",
+    "fr": "Nouvelle liste",
+    "pt": "Nova lista",
+    "ja": "新しいリスト",
+    "zh": "新建列表"
+  },
+  "Add the category again to restore its entries.": {
+    "ru": "Записи сохранятся. Добавьте категорию снова, чтобы вернуть их.",
+    "es": "Vuelve a añadir la categoría para recuperar sus entradas.",
+    "de": "Füge die Kategorie erneut hinzu, um ihre Einträge wiederherzustellen.",
+    "fr": "Ajoutez à nouveau la catégorie pour retrouver ses fiches.",
+    "pt": "Adicione a categoria novamente para recuperar os itens.",
+    "ja": "カテゴリを再追加すると項目が戻ります。",
+    "zh": "重新添加分类即可恢复条目。"
+  },
+  "Practice": {
+    "ru": "Тренировка",
+    "es": "Práctica",
+    "de": "Übung",
+    "fr": "Exercice",
+    "pt": "Treino",
+    "ja": "練習",
+    "zh": "练习"
+  },
+  "Before sync": {
+    "ru": "Копия до синхронизации",
+    "es": "Copia anterior",
+    "de": "Vor der Synchronisierung",
+    "fr": "Avant synchronisation",
+    "pt": "Antes da sincronização",
+    "ja": "同期前のバックアップ",
+    "zh": "同步前的备份"
+  },
+  "Last sync": {
+    "ru": "Последняя синхронизация",
+    "es": "Última sincronización",
+    "de": "Letzte Synchronisierung",
+    "fr": "Dernière synchro",
+    "pt": "Última sincronização",
+    "ja": "最終同期",
+    "zh": "上次同步"
+  },
+  "Not synced": {
+    "ru": "Нет успешной синхронизации",
+    "es": "Sin sincronizar",
+    "de": "Nicht synchronisiert",
+    "fr": "Non synchronisé",
+    "pt": "Não sincronizado",
+    "ja": "未同期",
+    "zh": "未同步"
+  },
+  "Hold the highlighted tab and drag it to a different position.": {
+    "ru": "Зажмите подсвеченную вкладку и перетащите её на другое место.",
+    "es": "Mantén pulsada y mueve la pestaña.",
+    "de": "Halte den Tab und verschiebe ihn.",
+    "fr": "Maintenez et déplacez l’onglet.",
+    "pt": "Segure e mova a aba.",
+    "ja": "タブを長押しして移動します。",
+    "zh": "长按并移动标签。"
+  },
+  "Hold the custom tab, then choose an icon.": {
+    "ru": "Зажмите свой список и отпустите, затем выберите значок.",
+    "es": "Mantén pulsada tu lista y elige un icono.",
+    "de": "Halte die Liste und wähle ein Symbol.",
+    "fr": "Maintenez la liste puis choisissez une icône.",
+    "pt": "Segure a lista e escolha um ícone.",
+    "ja": "長押ししてアイコンを選択。",
+    "zh": "长按列表选择图标。"
+  },
+  "Open filters. Pick a status or tap outside to close.": {
+    "ru": "Откройте фильтры слева. Выберите статус или нажмите за пределами меню.",
+    "es": "Abre los filtros y elige un estado.",
+    "de": "Öffne die Filter und wähle einen Status.",
+    "fr": "Ouvrez les filtres et choisissez un statut.",
+    "pt": "Abra os filtros e escolha um status.",
+    "ja": "フィルターから状態を選びます。",
+    "zh": "打开筛选并选择状态。"
+  },
+  "Titanic is ready. Tap Add to create a practice entry.": {
+    "ru": "«Титаник» уже заполнен. Нажмите «Добавить». Учебная запись исчезнет после урока.",
+    "es": "Añade Titanic para practicar.",
+    "de": "Füge Titanic zur Übung hinzu.",
+    "fr": "Ajoutez Titanic pour vous entraîner.",
+    "pt": "Adicione Titanic para praticar.",
+    "ja": "練習用にタイタニックを追加します。",
+    "zh": "添加练习条目《泰坦尼克号》。"
+  },
+  "Open Titanic in your library.": {
+    "ru": "Откройте «Титаник» в библиотеке.",
+    "es": "Abre Titanic.",
+    "de": "Öffne Titanic.",
+    "fr": "Ouvrez Titanic.",
+    "pt": "Abra Titanic.",
+    "ja": "タイタニックを開きます。",
+    "zh": "打开《泰坦尼克号》。"
+  },
+  "Tap the brush to draw a cover.": {
+    "ru": "Нажмите на кисть, чтобы нарисовать обложку.",
+    "es": "Toca el pincel.",
+    "de": "Tippe auf den Pinsel.",
+    "fr": "Touchez le pinceau.",
+    "pt": "Toque no pincel.",
+    "ja": "ブラシをタップ。",
+    "zh": "点按画笔。"
+  },
+  "Turn on tracing to see the original cover under your drawing.": {
+    "ru": "Включите «Кальку». Под рисунком появится полупрозрачная обложка — по ней удобно обводить детали.",
+    "es": "Activa la guía para calcar la portada.",
+    "de": "Blende die Vorlage zum Nachzeichnen ein.",
+    "fr": "Activez le calque pour voir la couverture.",
+    "pt": "Ative a referência para traçar a capa.",
+    "ja": "下絵を表示してなぞれます。",
+    "zh": "打开参考底图即可描摹封面。"
+  },
+  "Draw a line on the canvas. Hold any tool for a hint.": {
+    "ru": "Проведите линию на холсте. Чтобы узнать название инструмента, зажмите его.",
+    "es": "Dibuja una línea. Mantén pulsada una herramienta para ver su nombre.",
+    "de": "Zeichne eine Linie. Halte ein Werkzeug für Hinweise.",
+    "fr": "Tracez une ligne. Maintenez un outil pour son nom.",
+    "pt": "Desenhe uma linha. Segure a ferramenta para dicas.",
+    "ja": "線を描きます。道具を長押しすると説明が出ます。",
+    "zh": "画一条线。长按工具查看提示。"
+  },
+  "Save the drawing to return to your shelf.": {
+    "ru": "Сохраните рисунок, чтобы вернуться в библиотеку.",
+    "es": "Guarda el dibujo.",
+    "de": "Speichere die Zeichnung.",
+    "fr": "Enregistrez le dessin.",
+    "pt": "Salve o desenho.",
+    "ja": "絵を保存します。",
+    "zh": "保存绘画。"
+  },
+  "Share": {
+    "ru": "Поделиться",
+    "es": "Compartir",
+    "de": "Teilen",
+    "fr": "Partager",
+    "pt": "Compartilhar",
+    "ja": "共有",
+    "zh": "分享"
+  },
+  "Skip": {
+    "ru": "Пропустить",
+    "es": "Omitir",
+    "de": "Überspringen",
+    "fr": "Passer",
+    "pt": "Pular",
+    "ja": "スキップ",
+    "zh": "跳过"
+  },
+  "GitHub releases": {
+    "ru": "Версии GitHub",
+    "es": "Versiones GitHub",
+    "de": "GitHub-Versionen",
+    "fr": "Versions GitHub",
+    "pt": "Versões GitHub",
+    "ja": "GitHub リリース",
+    "zh": "GitHub 版本"
+  },
+  "Replay tutorial": {
+    "ru": "Пройти обучение снова",
+    "es": "Repetir tutorial",
+    "de": "Einführung wiederholen",
+    "fr": "Revoir le tutoriel",
+    "pt": "Repetir tutorial",
+    "ja": "使い方を再表示",
+    "zh": "重新学习"
+  },
+  "Tap a category to switch shelves. You can also swipe.": {
+    "ru": "Нажмите на категорию внизу. Между категориями можно листать свайпом.",
+    "es": "Toca una categoría o desliza para cambiar.",
+    "de": "Tippe auf eine Kategorie oder wische zum Wechseln.",
+    "fr": "Touchez une catégorie ou balayez pour changer.",
+    "pt": "Toque em uma categoria ou deslize.",
+    "ja": "カテゴリをタップ。スワイプでも切り替えられます。",
+    "zh": "点按分类，也可左右滑动切换。"
+  },
+  "Hold a tab, then drag it to change the order.": {
+    "ru": "Зажмите вкладку. Чтобы поменять порядок, перетащите её в сторону.",
+    "es": "Mantén pulsada una pestaña y arrástrala.",
+    "de": "Halte einen Tab gedrückt und ziehe ihn zum Verschieben.",
+    "fr": "Maintenez puis déplacez un onglet.",
+    "pt": "Segure e arraste uma aba para reordenar.",
+    "ja": "タブを長押ししてドラッグで並べ替えます。",
+    "zh": "长按并拖动标签即可排序。"
+  },
+  "Hold your custom tab to choose its icon. Tap its name to rename it.": {
+    "ru": "Зажмите значок своего списка, чтобы сменить его. Нажмите на название под счётчиком, чтобы переименовать список.",
+    "es": "Mantén pulsada tu lista para cambiar el icono. Toca el nombre para editarlo.",
+    "de": "Halte die eigene Liste für die Symbolwahl gedrückt. Tippe zum Umbenennen auf den Namen.",
+    "fr": "Maintenez la liste pour changer son icône. Touchez son nom pour le modifier.",
+    "pt": "Segure a lista para trocar o ícone. Toque no nome para editar.",
+    "ja": "マイリストを長押ししてアイコン変更。名前をタップして編集。",
+    "zh": "长按自定义列表切换图标，点按名称即可重命名。"
+  },
+  "Tap the counter to filter by status, sort or search.": {
+    "ru": "Нажмите на счётчик слева. Здесь можно искать по названию, менять порядок и отбирать записи по статусу.",
+    "es": "Toca el contador para filtrar por estado, ordenar o buscar.",
+    "de": "Tippe auf den Zähler für Statusfilter, Sortierung und Suche.",
+    "fr": "Touchez le compteur pour filtrer par statut, trier ou chercher.",
+    "pt": "Toque no contador para filtrar, ordenar ou buscar.",
+    "ja": "数字をタップして状態の絞り込み、並べ替え、検索。",
+    "zh": "点按计数器可按状态筛选、排序和搜索。"
+  },
+  "Tap here to switch between covers and a list with ratings.": {
+    "ru": "Нажмите здесь, чтобы переключаться между обложками и списком с оценками.",
+    "es": "Toca para cambiar entre portadas y lista con notas.",
+    "de": "Tippe zum Wechsel zwischen Covern und Bewertungsliste.",
+    "fr": "Touchez pour alterner entre couvertures et liste notée.",
+    "pt": "Toque para alternar entre capas e lista de notas.",
+    "ja": "表紙と評価一覧を切り替えます。",
+    "zh": "点按切换封面和评分列表。"
+  },
+  "Tap here to switch between original and drawn covers.": {
+    "ru": "Нажмите здесь, чтобы переключаться между обычными и нарисованными обложками.",
+    "es": "Toca para alternar portadas originales y dibujadas.",
+    "de": "Tippe zum Wechsel zwischen Originalen und Zeichnungen.",
+    "fr": "Touchez pour alterner entre originaux et dessins.",
+    "pt": "Toque para alternar entre originais e desenhos.",
+    "ja": "オリジナルと手描きの表紙を切り替えます。",
+    "zh": "点按切换原始和手绘封面。"
+  },
+  "Tap + to create an entry. Enter a title, choose a status and save.": {
+    "ru": "Нажмите плюс. Для новой записи введите название, выберите статус и сохраните. Статус можно менять по мере прохождения, чтения или просмотра.",
+    "es": "Toca +, escribe un título, elige el estado y guarda.",
+    "de": "Tippe auf +, gib Titel und Status an und speichere.",
+    "fr": "Touchez +, saisissez un titre, choisissez un statut et enregistrez.",
+    "pt": "Toque em +, digite o título, escolha o status e salve.",
+    "ja": "＋をタップし、タイトルと状態を選んで保存します。",
+    "zh": "点按加号，输入标题、选择状态并保存。"
+  },
+  "Hold INDEX_IT to preview and share the covers matching your filters.": {
+    "ru": "Зажмите INDEX_IT, чтобы поделиться обложками с учётом фильтров.",
+    "es": "Mantén pulsado INDEX_IT para compartir las portadas filtradas.",
+    "de": "Halte INDEX_IT gedrückt, um die gefilterten Cover zu teilen.",
+    "fr": "Maintenez INDEX_IT pour partager les couvertures filtrées.",
+    "pt": "Segure INDEX_IT para compartilhar as capas filtradas.",
+    "ja": "INDEX_IT を長押しして絞り込んだ表紙を共有します。",
+    "zh": "长按 INDEX_IT 可分享筛选后的封面。"
+  },
+  "Remove profile photo?": {
+    "ru": "Удалить фото профиля?",
+    "es": "¿Eliminar foto de perfil?",
+    "de": "Profilbild entfernen?",
+    "fr": "Supprimer la photo de profil ?",
+    "pt": "Remover foto de perfil?",
+    "ja": "プロフィール画像を削除しますか？",
+    "zh": "删除头像？"
+  },
+  "The default avatar will be restored.": {
+    "ru": "Вместо фотографии снова появится стандартная аватарка.",
+    "es": "Se restaurará el avatar predeterminado.",
+    "de": "Das Standardbild wird wiederhergestellt.",
+    "fr": "L’avatar par défaut sera rétabli.",
+    "pt": "O avatar padrão será restaurado.",
+    "ja": "標準のアバターに戻ります。",
+    "zh": "将恢复默认头像。"
+  },
+  "Choose profile photo": {
+    "ru": "Выбрать фото профиля",
+    "es": "Elegir foto de perfil",
+    "de": "Profilbild wählen",
+    "fr": "Choisir une photo",
+    "pt": "Escolher foto de perfil",
+    "ja": "プロフィール画像を選択",
+    "zh": "选择头像"
+  },
+  "For users in Russia": {
+    "ru": "Для пользователей из России",
+    "es": "Para usuarios de Rusia",
+    "de": "Für Nutzer in Russland",
+    "fr": "Pour les utilisateurs en Russie",
+    "pt": "Para usuários na Rússia",
+    "ja": "ロシアのユーザー向け",
+    "zh": "适用于俄罗斯用户"
+  },
+  "For everyone": {
+    "ru": "Для всех пользователей",
+    "es": "Para todos",
+    "de": "Für alle",
+    "fr": "Pour tout le monde",
+    "pt": "Para todos",
+    "ja": "すべてのユーザー向け",
+    "zh": "适用于所有用户"
+  },
+  "Could not open link": {
+    "ru": "Не удалось открыть ссылку",
+    "es": "No se pudo abrir el enlace",
+    "de": "Link konnte nicht geöffnet werden",
+    "fr": "Impossible d’ouvrir le lien",
+    "pt": "Erro ao abrir o link",
+    "ja": "リンクを開けません",
+    "zh": "无法打开链接"
+  },
+  "INDEX_IT is completely free, with no subscriptions or locked features. If you like the app, you can support me using the links below.": {
+    "ru": "INDEX_IT полностью бесплатен. В приложении нет подписок и закрытых функций. Если вам понравилось приложение, вы можете поддержать меня по ссылкам ниже.",
+    "es": "INDEX_IT es totalmente gratis, sin suscripciones ni funciones bloqueadas. Si te gusta la aplicación, puedes apoyarme con los enlaces de abajo.",
+    "de": "INDEX_IT ist komplett kostenlos, ohne Abos oder gesperrte Funktionen. Wenn dir die App gefällt, kannst du mich über die folgenden Links unterstützen.",
+    "fr": "INDEX_IT est entièrement gratuit, sans abonnement ni fonctionnalités verrouillées. Si vous aimez l’application, vous pouvez me soutenir via les liens ci-dessous.",
+    "pt": "O INDEX_IT é totalmente gratuito, sem assinaturas nem funções bloqueadas. Se você gostou do aplicativo, pode me apoiar pelos links abaixo.",
+    "ja": "INDEX_IT は完全無料です。サブスクリプションも機能制限もありません。アプリを気に入っていただけたら、以下のリンクから応援していただけるとうれしいです。",
+    "zh": "INDEX_IT 完全免费，无需订阅，所有功能均可使用。如果你喜欢这款应用，可以通过以下链接支持我。"
+  },
+  "My games": {
+    "ru": "Мои игры",
+    "es": "Mis juegos",
+    "de": "Meine Spiele",
+    "fr": "Mes jeux",
+    "pt": "Meus jogos",
+    "ja": "マイゲーム",
+    "zh": "我的游戏"
+  },
+  "My movies": {
+    "ru": "Мои фильмы",
+    "es": "Mis películas",
+    "de": "Meine Filme",
+    "fr": "Mes films",
+    "pt": "Meus filmes",
+    "ja": "マイ映画",
+    "zh": "我的电影"
+  },
+  "My books": {
+    "ru": "Мои книги",
+    "es": "Mis libros",
+    "de": "Meine Bücher",
+    "fr": "Mes livres",
+    "pt": "Meus livros",
+    "ja": "マイブック",
+    "zh": "我的图书"
+  },
+  "My new list": {
+    "ru": "Мой новый список",
+    "es": "Mi nueva lista",
+    "de": "Meine neue Liste",
+    "fr": "Ma nouvelle liste",
+    "pt": "Minha nova lista",
+    "ja": "新しいリスト",
+    "zh": "我的新列表"
+  },
+  "List name": {
+    "ru": "Название списка",
+    "es": "Nombre de lista",
+    "de": "Listenname",
+    "fr": "Nom de liste",
+    "pt": "Nome da lista",
+    "ja": "リスト名",
+    "zh": "列表名称"
+  },
+  "Support author": {
+    "ru": "Поддержать автора",
+    "es": "Apoyar al autor",
+    "de": "Autor unterstützen",
+    "fr": "Soutenir l’auteur",
+    "pt": "Apoiar o autor",
+    "ja": "作者を応援",
+    "zh": "支持作者"
+  },
+  "Prism": {
+    "ru": "Призма",
+    "es": "Prisma",
+    "de": "Prisma",
+    "fr": "Prisme",
+    "pt": "Prisma",
+    "ja": "プリズム",
+    "zh": "棱镜"
+  },
+  "Steps": {
+    "ru": "Ступени",
+    "es": "Escalones",
+    "de": "Stufen",
+    "fr": "Marches",
+    "pt": "Degraus",
+    "ja": "階段",
+    "zh": "阶梯"
+  },
+  "Cross": {
+    "ru": "Крест",
+    "es": "Cruz",
+    "de": "Kreuz",
+    "fr": "Croix",
+    "pt": "Cruz",
+    "ja": "十字",
+    "zh": "十字"
+  },
+  "My library": {
+    "ru": "Моя библиотека",
+    "es": "Mi biblioteca",
+    "de": "Meine Bibliothek",
+    "fr": "Ma bibliothèque",
+    "pt": "Minha biblioteca",
+    "ja": "マイライブラリ",
+    "zh": "我的资料库"
+  },
+  "PROFILE": {
+    "ru": "ПРОФИЛЬ",
+    "es": "PERFIL",
+    "de": "PROFIL",
+    "fr": "PROFIL",
+    "pt": "PERFIL",
+    "ja": "プロフィール",
+    "zh": "个人资料"
+  },
+  "Profile name": {
+    "ru": "Имя профиля",
+    "es": "Nombre del perfil",
+    "de": "Profilname",
+    "fr": "Nom du profil",
+    "pt": "Nome do perfil",
+    "ja": "プロフィール名",
+    "zh": "个人资料名称"
+  },
+  "Haptic feedback": {
+    "ru": "Виброотклик",
+    "es": "Vibración",
+    "de": "Vibration",
+    "fr": "Vibrations",
+    "pt": "Vibração",
+    "ja": "触覚フィードバック",
+    "zh": "触觉反馈"
+  },
+  "Themes": {
+    "ru": "Темы",
+    "es": "Temas",
+    "de": "Designs",
+    "fr": "Thèmes",
+    "pt": "Temas",
+    "ja": "テーマ",
+    "zh": "主题"
+  },
+  "Blocks": {
+    "ru": "Блоки",
+    "es": "Bloques",
+    "de": "Blöcke",
+    "fr": "Blocs",
+    "pt": "Blocos",
+    "ja": "ブロック",
+    "zh": "方块"
+  },
+  "Liquid dots": {
+    "ru": "Живые точки",
+    "es": "Puntos fluidos",
+    "de": "Fließende Punkte",
+    "fr": "Points fluides",
+    "pt": "Pontos fluidos",
+    "ja": "動くドット",
+    "zh": "流动光点"
+  },
+  "Overcast": {
+    "ru": "Облачность",
+    "es": "Nublado",
+    "de": "Bewölkt",
+    "fr": "Couvert",
+    "pt": "Nublado",
+    "ja": "曇り",
+    "zh": "多云"
+  },
+  "Liquid glass": {
+    "ru": "Жидкое стекло",
+    "es": "Cristal líquido",
+    "de": "Flüssigglas",
+    "fr": "Verre liquide",
+    "pt": "Vidro líquido",
+    "ja": "リキッドガラス",
+    "zh": "液态玻璃"
+  },
+  "Export library": {
+    "ru": "Экспорт библиотеки",
+    "es": "Exportar biblioteca",
+    "de": "Bibliothek exportieren",
+    "fr": "Exporter la bibliothèque",
+    "pt": "Exportar biblioteca",
+    "ja": "ライブラリを書き出す",
+    "zh": "导出资料库"
+  },
+  "Import library": {
+    "ru": "Импорт библиотеки",
+    "es": "Importar biblioteca",
+    "de": "Bibliothek importieren",
+    "fr": "Importer la bibliothèque",
+    "pt": "Importar biblioteca",
+    "ja": "ライブラリを読み込む",
+    "zh": "导入资料库"
+  },
+  "Import library?": {
+    "ru": "Импортировать библиотеку?",
+    "es": "¿Importar biblioteca?",
+    "de": "Bibliothek importieren?",
+    "fr": "Importer la bibliothèque ?",
+    "pt": "Importar biblioteca?",
+    "ja": "ライブラリを読み込みますか？",
+    "zh": "导入资料库？"
+  },
+  "Matching entries and covers will be replaced by the versions in this backup. Other entries will stay in your library.": {
+    "ru": "Совпадающие записи и обложки будут заменены версиями из копии. Остальные записи останутся в библиотеке.",
+    "es": "Se sustituirán las entradas y portadas coincidentes. Las demás se conservarán.",
+    "de": "Übereinstimmende Einträge und Cover werden ersetzt. Andere bleiben erhalten.",
+    "fr": "Les fiches et couvertures correspondantes seront remplacées. Les autres seront conservées.",
+    "pt": "Os itens e capas correspondentes serão substituídos. Os demais serão mantidos.",
+    "ja": "一致する項目と表紙を上書きします。その他の項目は残ります。",
+    "zh": "将覆盖匹配的条目和封面，保留其他条目。"
+  },
+  "Google sync": {
+    "ru": "Синхронизация Google",
+    "es": "Sincronizar con Google",
+    "de": "Google-Sync",
+    "fr": "Synchro Google",
+    "pt": "Sincronizar Google",
+    "ja": "Google 同期",
+    "zh": "Google 同步"
+  },
+  "Export": {
+    "ru": "Экспорт",
+    "es": "Exportar",
+    "de": "Export",
+    "fr": "Exporter",
+    "pt": "Exportar",
+    "ja": "書き出す",
+    "zh": "导出"
+  },
+  "Import ZIP": {
+    "ru": "Импорт",
+    "es": "Importar",
+    "de": "Import",
+    "fr": "Importer",
+    "pt": "Importar",
+    "ja": "読み込む",
+    "zh": "导入"
+  },
+  "Import": {
+    "ru": "Импортировать",
+    "es": "Importar",
+    "de": "Importieren",
+    "fr": "Importer",
+    "pt": "Importar",
+    "ja": "読み込む",
+    "zh": "导入"
+  },
+  "ZIP backups include categories, shelf order, entries, ratings, descriptions, favorites, covers and drawings.": {
+    "ru": "В ZIP-архив входят категории, порядок на полке, записи, оценки, описания, избранное, обложки и рисунки.",
+    "es": "El ZIP incluye categorías, orden, entradas, notas, descripciones, favoritos, portadas y dibujos.",
+    "de": "Die ZIP-Datei enthält Kategorien, Reihenfolge, Einträge, Bewertungen, Beschreibungen, Favoriten, Cover und Zeichnungen.",
+    "fr": "Le ZIP contient les catégories, l’ordre, les fiches, les notes, les descriptions, les favoris, les couvertures et les dessins.",
+    "pt": "O ZIP inclui categorias, ordem, itens, notas, descrições, favoritos, capas e desenhos.",
+    "ja": "ZIPにはカテゴリ、並び順、項目、評価、説明、お気に入り、表紙、イラストが含まれます。",
+    "zh": "ZIP 备份包含分类、排列顺序、条目、评分、描述、收藏、封面和绘画。"
+  },
+  "Day": {
+    "ru": "День",
+    "es": "Claro",
+    "de": "Hell",
+    "fr": "Clair",
+    "pt": "Claro",
+    "ja": "ライト",
+    "zh": "浅色"
+  },
+  "System": {
+    "ru": "Авто",
+    "es": "Sistema",
+    "de": "System",
+    "fr": "Système",
+    "pt": "Sistema",
+    "ja": "自動",
+    "zh": "系统"
+  },
+  "Dark": {
+    "ru": "Ночь",
+    "es": "Oscuro",
+    "de": "Dunkel",
+    "fr": "Sombre",
+    "pt": "Escuro",
+    "ja": "ダーク",
+    "zh": "深色"
+  },
+  "Sync with Google account": {
+    "ru": "Синхронизация с Google",
+    "es": "Sincronizar con Google",
+    "de": "Mit Google synchronisieren",
+    "fr": "Synchroniser avec Google",
+    "pt": "Sincronizar com o Google",
+    "ja": "Google と同期",
+    "zh": "与 Google 同步"
+  },
+  "Language": {
+    "ru": "Язык",
+    "es": "Idioma",
+    "de": "Sprache",
+    "fr": "Langue",
+    "pt": "Idioma",
+    "ja": "言語",
+    "zh": "语言"
+  },
+  "Phone → Google Drive": {
+    "ru": "Телефон → Google Диск",
+    "es": "Teléfono → Google Drive",
+    "de": "Handy → Google Drive",
+    "fr": "Téléphone → Google Drive",
+    "pt": "Celular → Google Drive",
+    "ja": "端末 → Google ドライブ",
+    "zh": "手机 → Google 云端硬盘"
+  },
+  "Google Drive → Phone": {
+    "ru": "Google Диск → Телефон",
+    "es": "Google Drive → Teléfono",
+    "de": "Google Drive → Handy",
+    "fr": "Google Drive → Téléphone",
+    "pt": "Google Drive → Celular",
+    "ja": "Google ドライブ → 端末",
+    "zh": "Google 云端硬盘 → 手机"
+  },
+  "Replace the Google Drive backup with this library?": {
+    "ru": "Заменить копию на Google Диске библиотекой с телефона?",
+    "es": "¿Reemplazar la copia de Google Drive con esta biblioteca?",
+    "de": "Sicherung auf Google Drive durch diese Bibliothek ersetzen?",
+    "fr": "Remplacer la sauvegarde Google Drive par cette bibliothèque ?",
+    "pt": "Substituir o backup do Google Drive por esta biblioteca?",
+    "ja": "Google ドライブのバックアップを上書きしますか？",
+    "zh": "用此资料库覆盖 Google 云端硬盘备份？"
+  },
+  "Google Drive authorization failed. Check account and OAuth setup.": {
+    "ru": "Нет доступа к Google Диску. Проверьте аккаунт и настройку OAuth.",
+    "es": "Acceso denegado. Revisa la cuenta y OAuth.",
+    "de": "Zugriff verweigert. Konto und OAuth prüfen.",
+    "fr": "Accès refusé. Vérifiez le compte et OAuth.",
+    "pt": "Acesso negado. Confira a conta e o OAuth.",
+    "ja": "認証失敗。アカウントと OAuth を確認してください。",
+    "zh": "授权失败，请检查账号及 OAuth 设置。"
+  },
+  "Google Drive sync failed. Check access and connection.": {
+    "ru": "Не удалось синхронизировать. Проверьте доступ и подключение.",
+    "es": "Error de sincronización. Revisa el acceso y la conexión.",
+    "de": "Synchronisierung fehlgeschlagen. Zugriff und Verbindung prüfen.",
+    "fr": "Échec de la synchronisation. Vérifiez l’accès et la connexion.",
+    "pt": "Falha na sincronização. Verifique o acesso e a conexão.",
+    "ja": "同期失敗。権限と接続を確認してください。",
+    "zh": "同步失败，请检查权限和网络。"
+  },
+  "No backup in this Google account": {
+    "ru": "В этом аккаунте нет копии библиотеки",
+    "es": "No hay copia en esta cuenta",
+    "de": "Keine Sicherung in diesem Konto",
+    "fr": "Aucune sauvegarde sur ce compte",
+    "pt": "Nenhum backup nesta conta",
+    "ja": "このアカウントにバックアップはありません",
+    "zh": "此账号中没有备份"
+  },
+  "Library uploaded to Google Drive": {
+    "ru": "Библиотека сохранена на Google Диске",
+    "es": "Biblioteca subida a Google Drive",
+    "de": "Bibliothek auf Google Drive gesichert",
+    "fr": "Bibliothèque envoyée sur Google Drive",
+    "pt": "Biblioteca enviada ao Google Drive",
+    "ja": "Google ドライブに保存しました",
+    "zh": "已上传到 Google 云端硬盘"
+  },
+  "Imported entries": {
+    "ru": "Импортировано записей",
+    "es": "Entradas importadas",
+    "de": "Importierte Einträge",
+    "fr": "Fiches importées",
+    "pt": "Itens importados",
+    "ja": "読み込んだ項目",
+    "zh": "已导入条目"
+  },
+  "Continue": {
+    "ru": "Продолжить",
+    "es": "Continuar",
+    "de": "Weiter",
+    "fr": "Continuer",
+    "pt": "Continuar",
+    "ja": "続ける",
+    "zh": "继续"
+  },
+  "Cancel": {
+    "ru": "Отмена",
+    "es": "Cancelar",
+    "de": "Abbrechen",
+    "fr": "Annuler",
+    "pt": "Cancelar",
+    "ja": "キャンセル",
+    "zh": "取消"
+  },
+  "Save": {
+    "ru": "Сохранить",
+    "es": "Guardar",
+    "de": "Speichern",
+    "fr": "Enregistrer",
+    "pt": "Salvar",
+    "ja": "保存",
+    "zh": "保存"
+  },
+  "Games": {
+    "ru": "Игры",
+    "es": "Juegos",
+    "de": "Spiele",
+    "fr": "Jeux",
+    "pt": "Jogos",
+    "ja": "ゲーム",
+    "zh": "游戏"
+  },
+  "Movies": {
+    "ru": "Фильмы",
+    "es": "Películas",
+    "de": "Filme",
+    "fr": "Films",
+    "pt": "Filmes",
+    "ja": "映画",
+    "zh": "电影"
+  },
+  "Books": {
+    "ru": "Книги",
+    "es": "Libros",
+    "de": "Bücher",
+    "fr": "Livres",
+    "pt": "Livros",
+    "ja": "本",
+    "zh": "图书"
+  },
+  "Custom": {
+    "ru": "Другое",
+    "es": "Otros",
+    "de": "Sonstiges",
+    "fr": "Autres",
+    "pt": "Outros",
+    "ja": "その他",
+    "zh": "其他"
+  },
+  "All": {
+    "ru": "Все",
+    "es": "Todo",
+    "de": "Alle",
+    "fr": "Tout",
+    "pt": "Tudo",
+    "ja": "すべて",
+    "zh": "全部"
+  },
+  "Planned": {
+    "ru": "В планах",
+    "es": "Pendiente",
+    "de": "Geplant",
+    "fr": "Prévu",
+    "pt": "Planejado",
+    "ja": "予定",
+    "zh": "计划中"
+  },
+  "In process": {
+    "ru": "В процессе",
+    "es": "En curso",
+    "de": "In Arbeit",
+    "fr": "En cours",
+    "pt": "Em andamento",
+    "ja": "進行中",
+    "zh": "进行中"
+  },
+  "Completed": {
+    "ru": "Завершено",
+    "es": "Completado",
+    "de": "Abgeschlossen",
+    "fr": "Terminé",
+    "pt": "Concluído",
+    "ja": "完了",
+    "zh": "已完成"
+  },
+  "Paused": {
+    "ru": "На паузе",
+    "es": "En pausa",
+    "de": "Pausiert",
+    "fr": "En pause",
+    "pt": "Pausado",
+    "ja": "一時停止",
+    "zh": "已暂停"
+  },
+  "Dropped": {
+    "ru": "Брошено",
+    "es": "Abandonado",
+    "de": "Abgebrochen",
+    "fr": "Abandonné",
+    "pt": "Abandonado",
+    "ja": "中止",
+    "zh": "已放弃"
+  },
+  "Shelf order": {
+    "ru": "Свой порядок",
+    "es": "Personalizado",
+    "de": "Eigene Folge",
+    "fr": "Ordre perso",
+    "pt": "Personalizada",
+    "ja": "カスタム順",
+    "zh": "自定义排序"
+  },
+  "Title A–Z": {
+    "ru": "По названию",
+    "es": "Título A–Z",
+    "de": "Titel A–Z",
+    "fr": "Titre A–Z",
+    "pt": "Título A–Z",
+    "ja": "タイトル順",
+    "zh": "标题排序"
+  },
+  "Rating": {
+    "ru": "Оценка",
+    "es": "Nota",
+    "de": "Bewertung",
+    "fr": "Note",
+    "pt": "Nota",
+    "ja": "評価",
+    "zh": "评分"
+  },
+  "Search by title": {
+    "ru": "Поиск по названию",
+    "es": "Buscar por título",
+    "de": "Titelsuche",
+    "fr": "Chercher par titre",
+    "pt": "Buscar por título",
+    "ja": "タイトルで検索",
+    "zh": "按标题搜索"
+  },
+  "Clear search": {
+    "ru": "Очистить поиск",
+    "es": "Borrar búsqueda",
+    "de": "Suche löschen",
+    "fr": "Effacer la recherche",
+    "pt": "Limpar busca",
+    "ja": "検索をクリア",
+    "zh": "清空搜索"
+  },
+  "No matches": {
+    "ru": "Ничего не найдено",
+    "es": "Sin resultados",
+    "de": "Keine Treffer",
+    "fr": "Aucun résultat",
+    "pt": "Nenhum resultado",
+    "ja": "該当なし",
+    "zh": "没有匹配项"
+  },
+  "Nothing here yet": {
+    "ru": "Здесь пока пусто",
+    "es": "Aún no hay nada",
+    "de": "Noch leer",
+    "fr": "Rien pour le moment",
+    "pt": "Nada por aqui",
+    "ja": "まだ項目がありません",
+    "zh": "暂无条目"
+  },
+  "Clear filters": {
+    "ru": "Сбросить фильтры",
+    "es": "Quitar filtros",
+    "de": "Filter löschen",
+    "fr": "Effacer les filtres",
+    "pt": "Limpar filtros",
+    "ja": "フィルターを解除",
+    "zh": "清除筛选"
+  },
+  "Done": {
+    "ru": "Готово",
+    "es": "Listo",
+    "de": "Fertig",
+    "fr": "OK",
+    "pt": "Pronto",
+    "ja": "完了",
+    "zh": "完成"
+  },
+  "Delete entry?": {
+    "ru": "Удалить запись?",
+    "es": "¿Eliminar entrada?",
+    "de": "Eintrag löschen?",
+    "fr": "Supprimer la fiche ?",
+    "pt": "Excluir item?",
+    "ja": "項目を削除しますか？",
+    "zh": "删除条目？"
+  },
+  "Delete": {
+    "ru": "Удалить",
+    "es": "Eliminar",
+    "de": "Löschen",
+    "fr": "Supprimer",
+    "pt": "Excluir",
+    "ja": "削除",
+    "zh": "删除"
+  },
+  "Delete entry": {
+    "ru": "Удалить запись",
+    "es": "Eliminar entrada",
+    "de": "Eintrag löschen",
+    "fr": "Supprimer la fiche",
+    "pt": "Excluir item",
+    "ja": "項目を削除",
+    "zh": "删除条目"
+  },
+  "Draw cover": {
+    "ru": "Рисовать обложку",
+    "es": "Dibujar portada",
+    "de": "Cover zeichnen",
+    "fr": "Dessiner",
+    "pt": "Desenhar capa",
+    "ja": "表紙を描く",
+    "zh": "绘制封面"
+  },
+  "Edit entry": {
+    "ru": "Изменить запись",
+    "es": "Editar entrada",
+    "de": "Bearbeiten",
+    "fr": "Modifier",
+    "pt": "Editar item",
+    "ja": "編集",
+    "zh": "编辑条目"
+  },
+  "New entry": {
+    "ru": "Новая запись",
+    "es": "Nueva entrada",
+    "de": "Neuer Eintrag",
+    "fr": "Nouvelle fiche",
+    "pt": "Novo item",
+    "ja": "新規項目",
+    "zh": "新建条目"
+  },
+  "Add": {
+    "ru": "Добавить",
+    "es": "Añadir",
+    "de": "Hinzufügen",
+    "fr": "Ajouter",
+    "pt": "Adicionar",
+    "ja": "追加",
+    "zh": "添加"
+  },
+  "Title": {
+    "ru": "Название",
+    "es": "Título",
+    "de": "Titel",
+    "fr": "Titre",
+    "pt": "Título",
+    "ja": "タイトル",
+    "zh": "标题"
+  },
+  "Already in your library · Add will create another copy.": {
+    "ru": "Уже есть в библиотеке. При добавлении появится копия.",
+    "es": "Ya existe. Se añadirá otra copia.",
+    "de": "Schon vorhanden. Eine Kopie wird erstellt.",
+    "fr": "Déjà présent. Une copie sera ajoutée.",
+    "pt": "Já existe. Outra cópia será adicionada.",
+    "ja": "登録済みです。追加すると複製されます。",
+    "zh": "已在资料库中，添加将创建副本。"
+  },
+  "Choose cover": {
+    "ru": "Выбрать обложку",
+    "es": "Elegir portada",
+    "de": "Cover wählen",
+    "fr": "Choisir la couverture",
+    "pt": "Escolher capa",
+    "ja": "表紙を選択",
+    "zh": "选择封面"
+  },
+  "Change cover": {
+    "ru": "Сменить обложку",
+    "es": "Cambiar portada",
+    "de": "Cover ändern",
+    "fr": "Changer la couverture",
+    "pt": "Alterar capa",
+    "ja": "表紙を変更",
+    "zh": "更换封面"
+  },
+  "Remove cover": {
+    "ru": "Убрать обложку",
+    "es": "Quitar portada",
+    "de": "Cover entfernen",
+    "fr": "Retirer la couverture",
+    "pt": "Remover capa",
+    "ja": "表紙を削除",
+    "zh": "移除封面"
+  },
+  "Platform": {
+    "ru": "Платформа",
+    "es": "Plataforma",
+    "de": "Plattform",
+    "fr": "Plateforme",
+    "pt": "Plataforma",
+    "ja": "プラットフォーム",
+    "zh": "平台"
+  },
+  "Author": {
+    "ru": "Автор",
+    "es": "Autor",
+    "de": "Autor",
+    "fr": "Auteur",
+    "pt": "Autor",
+    "ja": "著者",
+    "zh": "作者"
+  },
+  "Duration in minutes": {
+    "ru": "Длительность в минутах",
+    "es": "Duración en minutos",
+    "de": "Dauer in Minuten",
+    "fr": "Durée en minutes",
+    "pt": "Duração em minutos",
+    "ja": "時間（分）",
+    "zh": "时长（分钟）"
+  },
+  "Year": {
+    "ru": "Год",
+    "es": "Año",
+    "de": "Jahr",
+    "fr": "Année",
+    "pt": "Ano",
+    "ja": "年",
+    "zh": "年份"
+  },
+  "Status": {
+    "ru": "Статус",
+    "es": "Estado",
+    "de": "Status",
+    "fr": "Statut",
+    "pt": "Status",
+    "ja": "ステータス",
+    "zh": "状态"
+  },
+  "Add description": {
+    "ru": "Добавить описание",
+    "es": "Añadir descripción",
+    "de": "Beschreibung hinzufügen",
+    "fr": "Ajouter une description",
+    "pt": "Adicionar descrição",
+    "ja": "説明を追加",
+    "zh": "添加描述"
+  },
+  "Description": {
+    "ru": "Описание",
+    "es": "Descripción",
+    "de": "Beschreibung",
+    "fr": "Description",
+    "pt": "Descrição",
+    "ja": "説明",
+    "zh": "描述"
+  },
+  "Enter a positive number or leave blank": {
+    "ru": "Введите положительное число или оставьте поле пустым",
+    "es": "Usa un número positivo o deja el campo vacío",
+    "de": "Positive Zahl eingeben oder leer lassen",
+    "fr": "Nombre positif ou champ vide",
+    "pt": "Digite um número positivo ou deixe em branco",
+    "ja": "正の数を入力するか空欄にしてください",
+    "zh": "请输入正数或留空"
+  },
+  "Your rating": {
+    "ru": "Ваша оценка",
+    "es": "Tu nota",
+    "de": "Deine Bewertung",
+    "fr": "Votre note",
+    "pt": "Sua nota",
+    "ja": "あなたの評価",
+    "zh": "我的评分"
+  },
+  "Change status": {
+    "ru": "Изменить статус",
+    "es": "Cambiar estado",
+    "de": "Status ändern",
+    "fr": "Changer le statut",
+    "pt": "Alterar status",
+    "ja": "ステータスを変更",
+    "zh": "更改状态"
+  },
+  "Catalog unavailable": {
+    "ru": "Каталог недоступен",
+    "es": "Catálogo no disponible",
+    "de": "Katalog nicht verfügbar",
+    "fr": "Catalogue indisponible",
+    "pt": "Catálogo indisponível",
+    "ja": "カタログを利用できません",
+    "zh": "目录不可用"
+  },
+  "Retry": {
+    "ru": "Повторить",
+    "es": "Reintentar",
+    "de": "Erneut",
+    "fr": "Réessayer",
+    "pt": "Tentar novamente",
+    "ja": "再試行",
+    "zh": "重试"
+  },
+  "ONLINE": {
+    "ru": "В СЕТИ",
+    "es": "EN LÍNEA",
+    "de": "ONLINE",
+    "fr": "EN LIGNE",
+    "pt": "ONLINE",
+    "ja": "オンライン",
+    "zh": "在线"
+  },
+  "Enter manually": {
+    "ru": "Ввести вручную",
+    "es": "Entrada manual",
+    "de": "Manuell",
+    "fr": "Saisie manuelle",
+    "pt": "Inserir à mão",
+    "ja": "手入力",
+    "zh": "手动输入"
+  },
+  "In library": {
+    "ru": "В библиотеке",
+    "es": "En tu biblioteca",
+    "de": "In Bibliothek",
+    "fr": "Dans la bibliothèque",
+    "pt": "Na biblioteca",
+    "ja": "登録済み",
+    "zh": "已收录"
+  },
+  "Enter at least two characters": {
+    "ru": "Введите хотя бы два символа",
+    "es": "Escribe al menos dos caracteres",
+    "de": "Mindestens zwei Zeichen eingeben",
+    "fr": "Saisissez au moins deux caractères",
+    "pt": "Digite pelo menos dois caracteres",
+    "ja": "2文字以上入力してください",
+    "zh": "至少输入两个字符"
+  },
+  "No covers found": {
+    "ru": "Обложек нет",
+    "es": "Sin portadas",
+    "de": "Keine Cover gefunden",
+    "fr": "Aucune couverture",
+    "pt": "Nenhuma capa",
+    "ja": "表紙が見つかりません",
+    "zh": "未找到封面"
+  },
+  "Frame cover": {
+    "ru": "Кадрирование",
+    "es": "Recortar portada",
+    "de": "Cover zuschneiden",
+    "fr": "Recadrer",
+    "pt": "Recortar capa",
+    "ja": "表紙を切り抜く",
+    "zh": "裁剪封面"
+  },
+  "Image link": {
+    "ru": "Ссылка на изображение",
+    "es": "Enlace de imagen",
+    "de": "Bildlink",
+    "fr": "Lien de l’image",
+    "pt": "Link da imagem",
+    "ja": "画像リンク",
+    "zh": "图片链接"
+  },
+  "Find cover": {
+    "ru": "Найти обложку",
+    "es": "Buscar portada",
+    "de": "Cover suchen",
+    "fr": "Chercher une couverture",
+    "pt": "Buscar capa",
+    "ja": "表紙を検索",
+    "zh": "搜索封面"
+  },
+  "Cover": {
+    "ru": "Обложка",
+    "es": "Portada",
+    "de": "Cover",
+    "fr": "Couverture",
+    "pt": "Capa",
+    "ja": "表紙",
+    "zh": "封面"
+  },
+  "Adjust current cover": {
+    "ru": "Настроить обложку",
+    "es": "Ajustar portada actual",
+    "de": "Aktuelles Cover anpassen",
+    "fr": "Ajuster la couverture",
+    "pt": "Ajustar capa atual",
+    "ja": "現在の表紙を調整",
+    "zh": "调整当前封面"
+  },
+  "Find online": {
+    "ru": "Найти в интернете",
+    "es": "Buscar en línea",
+    "de": "Online suchen",
+    "fr": "Chercher en ligne",
+    "pt": "Buscar online",
+    "ja": "ネットで検索",
+    "zh": "在线搜索"
+  },
+  "Choose from device": {
+    "ru": "Выбрать с устройства",
+    "es": "Elegir del dispositivo",
+    "de": "Vom Gerät auswählen",
+    "fr": "Choisir sur l’appareil",
+    "pt": "Escolher no dispositivo",
+    "ja": "端末から選択",
+    "zh": "从设备选择"
+  },
+  "Paste image link": {
+    "ru": "Вставить ссылку",
+    "es": "Pegar enlace de imagen",
+    "de": "Bildlink einfügen",
+    "fr": "Coller le lien de l’image",
+    "pt": "Colar link da imagem",
+    "ja": "画像リンクを貼り付け",
+    "zh": "粘贴图片链接"
+  },
+  "Preview": {
+    "ru": "Предпросмотр",
+    "es": "Vista previa",
+    "de": "Vorschau",
+    "fr": "Aperçu",
+    "pt": "Prévia",
+    "ja": "プレビュー",
+    "zh": "预览"
+  },
+  "Cannot open this image. Choose another.": {
+    "ru": "Не удалось открыть изображение. Выберите другое.",
+    "es": "No se puede abrir. Elige otra imagen.",
+    "de": "Bild nicht lesbar. Anderes wählen.",
+    "fr": "Image illisible. Choisissez-en une autre.",
+    "pt": "Não foi possível abrir. Escolha outra imagem.",
+    "ja": "開けません。別の画像を選択してください。",
+    "zh": "无法打开，请选择其他图片。"
+  },
+  "Pinch to zoom · Drag to reposition": {
+    "ru": "Масштабируйте двумя пальцами и перемещайте",
+    "es": "Pellizca para ampliar y arrastra para mover",
+    "de": "Mit zwei Fingern zoomen und ziehen",
+    "fr": "Pincez pour zoomer et faites glisser",
+    "pt": "Use dois dedos para ampliar e arraste para mover",
+    "ja": "ピンチで拡大、ドラッグで移動",
+    "zh": "双指缩放，拖动调整位置"
+  },
+  "Back": {
+    "ru": "Назад",
+    "es": "Atrás",
+    "de": "Zurück",
+    "fr": "Retour",
+    "pt": "Voltar",
+    "ja": "戻る",
+    "zh": "返回"
+  },
+  "Reset": {
+    "ru": "Сбросить",
+    "es": "Restablecer",
+    "de": "Zurücksetzen",
+    "fr": "Réinitialiser",
+    "pt": "Redefinir",
+    "ja": "リセット",
+    "zh": "重置"
+  },
+  "Use": {
+    "ru": "Применить",
+    "es": "Usar",
+    "de": "Nutzen",
+    "fr": "Utiliser",
+    "pt": "Usar",
+    "ja": "使用",
+    "zh": "使用"
+  },
+  "Clear canvas?": {
+    "ru": "Очистить холст?",
+    "es": "¿Borrar el lienzo?",
+    "de": "Leinwand leeren?",
+    "fr": "Effacer la toile ?",
+    "pt": "Limpar tela?",
+    "ja": "キャンバスを消去しますか？",
+    "zh": "清空画布？"
+  },
+  "All strokes will be erased. You can undo this before saving.": {
+    "ru": "Все штрихи будут стёрты. До сохранения это можно отменить.",
+    "es": "Se borrarán los trazos. Puedes deshacerlo antes de guardar.",
+    "de": "Alle Striche werden gelöscht. Vor dem Speichern kannst du dies rückgängig machen.",
+    "fr": "Tous les traits seront effacés. Vous pourrez annuler avant d’enregistrer.",
+    "pt": "Todos os traços serão apagados. Você pode desfazer antes de salvar.",
+    "ja": "すべての線を消します。保存前なら元に戻せます。",
+    "zh": "将清除所有笔画，保存前可以撤销。"
+  },
+  "Clear": {
+    "ru": "Очистить",
+    "es": "Borrar",
+    "de": "Leeren",
+    "fr": "Effacer",
+    "pt": "Limpar",
+    "ja": "消去",
+    "zh": "清空"
+  },
+  "Discard changes?": {
+    "ru": "Отменить изменения?",
+    "es": "¿Descartar cambios?",
+    "de": "Änderungen verwerfen?",
+    "fr": "Ignorer les modifications ?",
+    "pt": "Descartar alterações?",
+    "ja": "変更を破棄しますか？",
+    "zh": "放弃更改？"
+  },
+  "Your last saved cover will be kept.": {
+    "ru": "Останется последняя сохранённая обложка.",
+    "es": "Se conservará la última portada guardada.",
+    "de": "Das zuletzt gespeicherte Cover bleibt erhalten.",
+    "fr": "La dernière couverture enregistrée sera conservée.",
+    "pt": "A última capa salva será mantida.",
+    "ja": "最後に保存した表紙が残ります。",
+    "zh": "将保留上次保存的封面。"
+  },
+  "Discard": {
+    "ru": "Сбросить",
+    "es": "Descartar",
+    "de": "Verwerfen",
+    "fr": "Ignorer",
+    "pt": "Descartar",
+    "ja": "破棄",
+    "zh": "放弃"
+  },
+  "Keep drawing": {
+    "ru": "Продолжить",
+    "es": "Seguir dibujando",
+    "de": "Weiterzeichnen",
+    "fr": "Continuer",
+    "pt": "Continuar",
+    "ja": "描き続ける",
+    "zh": "继续绘制"
+  },
+  "Fit to screen": {
+    "ru": "Вписать в экран",
+    "es": "Ajustar a pantalla",
+    "de": "Einpassen",
+    "fr": "Ajuster à l’écran",
+    "pt": "Ajustar à tela",
+    "ja": "画面に合わせる",
+    "zh": "适应屏幕"
+  },
+  "Brush size": {
+    "ru": "Размер кисти",
+    "es": "Tamaño del pincel",
+    "de": "Pinselgröße",
+    "fr": "Taille du pinceau",
+    "pt": "Tamanho do pincel",
+    "ja": "ブラシサイズ",
+    "zh": "画笔大小"
+  },
+  "Brush color": {
+    "ru": "Палитра",
+    "es": "Color del pincel",
+    "de": "Pinselfarbe",
+    "fr": "Couleur du pinceau",
+    "pt": "Cor do pincel",
+    "ja": "ブラシの色",
+    "zh": "画笔颜色"
+  },
+  "Eraser": {
+    "ru": "Ластик",
+    "es": "Goma",
+    "de": "Radierer",
+    "fr": "Gomme",
+    "pt": "Borracha",
+    "ja": "消しゴム",
+    "zh": "橡皮擦"
+  },
+  "Onion skin": {
+    "ru": "Калька",
+    "es": "Papel cebolla",
+    "de": "Vorlage",
+    "fr": "Papier pelure",
+    "pt": "Papel vegetal",
+    "ja": "下絵",
+    "zh": "参考底图"
+  },
+  "Fill": {
+    "ru": "Заливка",
+    "es": "Rellenar",
+    "de": "Füllen",
+    "fr": "Remplir",
+    "pt": "Preencher",
+    "ja": "塗りつぶし",
+    "zh": "填充"
+  },
+  "Undo": {
+    "ru": "На шаг назад",
+    "es": "Deshacer",
+    "de": "Rückgängig",
+    "fr": "Annuler",
+    "pt": "Desfazer",
+    "ja": "元に戻す",
+    "zh": "撤销"
+  },
+  "Redo": {
+    "ru": "На шаг вперёд",
+    "es": "Rehacer",
+    "de": "Wiederholen",
+    "fr": "Rétablir",
+    "pt": "Refazer",
+    "ja": "やり直す",
+    "zh": "重做"
+  },
+  "Clear canvas": {
+    "ru": "Очистить холст",
+    "es": "Borrar lienzo",
+    "de": "Leinwand leeren",
+    "fr": "Effacer la toile",
+    "pt": "Limpar tela",
+    "ja": "キャンバスを消去",
+    "zh": "清空画布"
+  },
+  "Close canvas": {
+    "ru": "Закрыть холст",
+    "es": "Cerrar lienzo",
+    "de": "Leinwand schließen",
+    "fr": "Fermer la toile",
+    "pt": "Fechar tela",
+    "ja": "キャンバスを閉じる",
+    "zh": "关闭画布"
+  },
+  "Cover canvas": {
+    "ru": "Холст",
+    "es": "Lienzo",
+    "de": "Leinwand",
+    "fr": "Toile",
+    "pt": "Tela",
+    "ja": "キャンバス",
+    "zh": "封面画布"
+  },
+  "Close": {
+    "ru": "Закрыть",
+    "es": "Cerrar",
+    "de": "Schließen",
+    "fr": "Fermer",
+    "pt": "Fechar",
+    "ja": "閉じる",
+    "zh": "关闭"
+  },
+  "Close profile": {
+    "ru": "Закрыть профиль",
+    "es": "Cerrar perfil",
+    "de": "Profil schließen",
+    "fr": "Fermer le profil",
+    "pt": "Fechar perfil",
+    "ja": "プロフィールを閉じる",
+    "zh": "关闭个人资料"
+  },
+  "Edit profile name": {
+    "ru": "Изменить имя",
+    "es": "Editar nombre",
+    "de": "Namen bearbeiten",
+    "fr": "Modifier le nom",
+    "pt": "Editar nome",
+    "ja": "名前を編集",
+    "zh": "编辑名称"
+  },
+  "Profile and settings": {
+    "ru": "Профиль и настройки",
+    "es": "Perfil y ajustes",
+    "de": "Profil und Einstellungen",
+    "fr": "Profil et réglages",
+    "pt": "Perfil e configurações",
+    "ja": "プロフィールと設定",
+    "zh": "个人资料和设置"
+  },
+  "Add entry": {
+    "ru": "Добавить запись",
+    "es": "Añadir entrada",
+    "de": "Eintrag hinzufügen",
+    "fr": "Ajouter une fiche",
+    "pt": "Adicionar item",
+    "ja": "項目を追加",
+    "zh": "添加条目"
+  },
+  "Original covers": {
+    "ru": "Оригиналы",
+    "es": "Portadas originales",
+    "de": "Originalcover",
+    "fr": "Couvertures originales",
+    "pt": "Capas originais",
+    "ja": "元の表紙",
+    "zh": "原始封面"
+  },
+  "Drawn covers": {
+    "ru": "Рисунки",
+    "es": "Portadas dibujadas",
+    "de": "Gezeichnete Cover",
+    "fr": "Couvertures dessinées",
+    "pt": "Capas desenhadas",
+    "ja": "描いた表紙",
+    "zh": "手绘封面"
+  },
+  "Grid": {
+    "ru": "Сетка",
+    "es": "Cuadrícula",
+    "de": "Raster",
+    "fr": "Grille",
+    "pt": "Grade",
+    "ja": "グリッド",
+    "zh": "网格"
+  },
+  "List": {
+    "ru": "Список",
+    "es": "Lista",
+    "de": "Liste",
+    "fr": "Liste",
+    "pt": "Lista",
+    "ja": "リスト",
+    "zh": "列表"
+  },
+  "Show all": {
+    "ru": "Показать все",
+    "es": "Mostrar todo",
+    "de": "Alle zeigen",
+    "fr": "Tout afficher",
+    "pt": "Mostrar tudo",
+    "ja": "すべて表示",
+    "zh": "显示全部"
+  },
+  "Favorites only": {
+    "ru": "Только избранное",
+    "es": "Solo favoritos",
+    "de": "Nur Favoriten",
+    "fr": "Favoris uniquement",
+    "pt": "Só favoritos",
+    "ja": "お気に入りのみ",
+    "zh": "仅收藏"
+  },
+  "Back to library": {
+    "ru": "В библиотеку",
+    "es": "Volver a la biblioteca",
+    "de": "Zur Bibliothek",
+    "fr": "Retour à la bibliothèque",
+    "pt": "Voltar à biblioteca",
+    "ja": "ライブラリに戻る",
+    "zh": "返回资料库"
+  },
+  "No image picker available": {
+    "ru": "Не удалось открыть галерею",
+    "es": "No hay selector de imágenes",
+    "de": "Keine Bildauswahl verfügbar",
+    "fr": "Sélecteur indisponible",
+    "pt": "Seletor indisponível",
+    "ja": "画像を選択できません",
+    "zh": "无法选择图片"
+  },
+  "Image unavailable": {
+    "ru": "Изображение недоступно",
+    "es": "Imagen no disponible",
+    "de": "Bild nicht verfügbar",
+    "fr": "Image indisponible",
+    "pt": "Imagem indisponível",
+    "ja": "画像がありません",
+    "zh": "图片不可用"
+  },
+  "No drawing": {
+    "ru": "Нет рисунка",
+    "es": "Sin dibujo",
+    "de": "Keine Zeichnung",
+    "fr": "Aucun dessin",
+    "pt": "Sem desenho",
+    "ja": "イラストなし",
+    "zh": "暂无绘画"
+  },
+  "Could not open the library": {
+    "ru": "Не удалось открыть библиотеку",
+    "es": "Error al abrir la biblioteca",
+    "de": "Bibliothek nicht lesbar",
+    "fr": "Ouverture impossible",
+    "pt": "Erro ao abrir a biblioteca",
+    "ja": "ライブラリを開けません",
+    "zh": "无法打开资料库"
+  },
+  "Could not change favorite": {
+    "ru": "Не удалось изменить избранное",
+    "es": "Error al cambiar favoritos",
+    "de": "Favoriten nicht geändert",
+    "fr": "Échec de modification des favoris",
+    "pt": "Erro nos favoritos",
+    "ja": "お気に入りを変更できません",
+    "zh": "无法更改收藏"
+  },
+  "Could not save icon": {
+    "ru": "Не удалось сохранить значок",
+    "es": "Error al guardar el icono",
+    "de": "Symbol nicht gespeichert",
+    "fr": "Icône non enregistrée",
+    "pt": "Erro ao salvar ícone",
+    "ja": "アイコンを保存できません",
+    "zh": "无法保存图标"
+  },
+  "Could not save shelf order": {
+    "ru": "Не удалось сохранить порядок",
+    "es": "Error al guardar el orden",
+    "de": "Reihenfolge nicht gespeichert",
+    "fr": "Ordre non enregistré",
+    "pt": "Erro ao salvar ordem",
+    "ja": "順序を保存できません",
+    "zh": "无法保存顺序"
+  },
+  "Could not save rating": {
+    "ru": "Не удалось сохранить оценку",
+    "es": "Error al guardar la nota",
+    "de": "Bewertung nicht gespeichert",
+    "fr": "Note non enregistrée",
+    "pt": "Erro ao salvar nota",
+    "ja": "評価を保存できません",
+    "zh": "无法保存评分"
+  },
+  "Could not save status": {
+    "ru": "Не удалось сохранить статус",
+    "es": "Error al guardar el estado",
+    "de": "Status nicht gespeichert",
+    "fr": "Statut non enregistré",
+    "pt": "Erro ao salvar status",
+    "ja": "ステータスを保存できません",
+    "zh": "无法保存状态"
+  },
+  "Could not save description": {
+    "ru": "Не удалось сохранить описание",
+    "es": "Error al guardar la descripción",
+    "de": "Beschreibung nicht gespeichert",
+    "fr": "Description non enregistrée",
+    "pt": "Erro ao salvar descrição",
+    "ja": "説明を保存できません",
+    "zh": "无法保存描述"
+  },
+  "Could not open this image. Try another photo.": {
+    "ru": "Не удалось открыть изображение. Выберите другое.",
+    "es": "Prueba otra imagen.",
+    "de": "Anderes Bild versuchen.",
+    "fr": "Essayez une autre image.",
+    "pt": "Tente outra imagem.",
+    "ja": "別の画像をお試しください。",
+    "zh": "请尝试其他图片。"
+  },
+  "Could not delete entry": {
+    "ru": "Не удалось удалить запись",
+    "es": "Error al eliminar la entrada",
+    "de": "Eintrag nicht gelöscht",
+    "fr": "Suppression impossible",
+    "pt": "Erro ao excluir item",
+    "ja": "項目を削除できません",
+    "zh": "无法删除条目"
+  },
+  "Could not save drawing": {
+    "ru": "Не удалось сохранить рисунок",
+    "es": "Error al guardar el dibujo",
+    "de": "Zeichnung nicht gespeichert",
+    "fr": "Dessin non enregistré",
+    "pt": "Erro ao salvar desenho",
+    "ja": "イラストを保存できません",
+    "zh": "无法保存绘画"
+  },
+  "Could not save changes. Check the cover and free space.": {
+    "ru": "Ошибка сохранения. Проверьте обложку и свободное место.",
+    "es": "Error al guardar. Revisa la portada y el espacio libre.",
+    "de": "Speicherfehler. Cover und Speicherplatz prüfen.",
+    "fr": "Échec de l’enregistrement. Vérifiez la couverture et l’espace libre.",
+    "pt": "Falha ao salvar. Confira a capa e o espaço livre.",
+    "ja": "保存失敗。表紙と空き容量を確認してください。",
+    "zh": "保存失败，请检查封面和存储空间。"
+  },
+  "Could not save entry. Check the image and free space.": {
+    "ru": "Ошибка сохранения. Проверьте изображение и свободное место.",
+    "es": "Error al guardar. Revisa la imagen y el espacio libre.",
+    "de": "Speicherfehler. Bild und Speicherplatz prüfen.",
+    "fr": "Échec de l’enregistrement. Vérifiez l’image et l’espace libre.",
+    "pt": "Falha ao salvar. Confira a imagem e o espaço livre.",
+    "ja": "保存失敗。画像と空き容量を確認してください。",
+    "zh": "保存失败，请检查图片和存储空间。"
+  },
+  "Entry saved without a cover. Tap Change cover to retry.": {
+    "ru": "Запись сохранена без обложки. Повторите в редакторе.",
+    "es": "Se guardó sin portada. Vuelve a intentarlo al editar.",
+    "de": "Ohne Cover gespeichert. Beim Bearbeiten erneut versuchen.",
+    "fr": "Fiche sans couverture. Réessayez en modifiant la fiche.",
+    "pt": "Salvo sem capa. Tente novamente ao editar.",
+    "ja": "表紙なしで保存しました。編集から再試行してください。",
+    "zh": "已保存但无封面，请编辑重试。"
+  },
+  "Export failed. Check free space and try again.": {
+    "ru": "Ошибка экспорта. Проверьте свободное место.",
+    "es": "Error de exportación. Revisa el espacio libre.",
+    "de": "Export fehlgeschlagen. Speicherplatz prüfen.",
+    "fr": "Échec de l’export. Vérifiez l’espace libre.",
+    "pt": "Erro de exportação. Verifique o espaço livre.",
+    "ja": "書き出し失敗。空き容量を確認してください。",
+    "zh": "导出失败，请检查存储空间。"
+  },
+  "Library exported": {
+    "ru": "Библиотека экспортирована",
+    "es": "Biblioteca exportada",
+    "de": "Bibliothek exportiert",
+    "fr": "Bibliothèque exportée",
+    "pt": "Biblioteca exportada",
+    "ja": "書き出しました",
+    "zh": "资料库已导出"
+  },
+  "Import failed. Choose a valid library ZIP.": {
+    "ru": "Ошибка импорта. Выберите ZIP-архив библиотеки.",
+    "es": "Error al importar. Elige un ZIP válido.",
+    "de": "Import fehlgeschlagen. Gültige ZIP-Datei wählen.",
+    "fr": "Échec de l’import. Sélectionnez un ZIP valide.",
+    "pt": "Erro ao importar. Escolha um ZIP válido.",
+    "ja": "有効なZIPを選択してください。",
+    "zh": "导入失败，请选择有效的 ZIP 文件。"
+  },
+  "Gamepad": {
+    "ru": "Геймпад",
+    "es": "Mando",
+    "de": "Gamepad",
+    "fr": "Manette",
+    "pt": "Controle",
+    "ja": "コントローラー",
+    "zh": "手柄"
+  },
+  "Film": {
+    "ru": "Кино",
+    "es": "Película",
+    "de": "Film",
+    "fr": "Film",
+    "pt": "Filme",
+    "ja": "映画",
+    "zh": "电影"
+  },
+  "Book": {
+    "ru": "Книга",
+    "es": "Libro",
+    "de": "Buch",
+    "fr": "Livre",
+    "pt": "Livro",
+    "ja": "本",
+    "zh": "书"
+  },
+  "Disc": {
+    "ru": "Диск",
+    "es": "Disco",
+    "de": "Disc",
+    "fr": "Disque",
+    "pt": "Disco",
+    "ja": "ディスク",
+    "zh": "光盘"
+  },
+  "Disc stack": {
+    "ru": "Стопка дисков",
+    "es": "Pila de discos",
+    "de": "Disc-Stapel",
+    "fr": "Pile de disques",
+    "pt": "Pilha de discos",
+    "ja": "ディスクの束",
+    "zh": "光盘组"
+  },
+  "Tiles": {
+    "ru": "Плитки",
+    "es": "Mosaico",
+    "de": "Kacheln",
+    "fr": "Tuiles",
+    "pt": "Blocos",
+    "ja": "タイル",
+    "zh": "方块"
+  },
+  "Wave": {
+    "ru": "Волна",
+    "es": "Onda",
+    "de": "Welle",
+    "fr": "Onde",
+    "pt": "Onda",
+    "ja": "波",
+    "zh": "波浪"
+  },
+  "Orbit": {
+    "ru": "Орбита",
+    "es": "Órbita",
+    "de": "Umlaufbahn",
+    "fr": "Orbite",
+    "pt": "Órbita",
+    "ja": "軌道",
+    "zh": "轨道"
+  },
+  "Reorder shelf": {
+    "ru": "Изменить порядок",
+    "es": "Reordenar",
+    "de": "Umsortieren",
+    "fr": "Réorganiser",
+    "pt": "Reordenar",
+    "ja": "並べ替え",
+    "zh": "重新排序"
+  },
+  "Move earlier": {
+    "ru": "Переместить назад",
+    "es": "Adelantar",
+    "de": "Nach vorne",
+    "fr": "Avancer",
+    "pt": "Adiantar",
+    "ja": "前へ移動",
+    "zh": "前移"
+  },
+  "Move later": {
+    "ru": "Переместить вперёд",
+    "es": "Atrasar",
+    "de": "Nach hinten",
+    "fr": "Reculer",
+    "pt": "Mover depois",
+    "ja": "後ろへ移動",
+    "zh": "后移"
+  },
+  "Smaller covers": {
+    "ru": "Уменьшить обложки",
+    "es": "Portadas pequeñas",
+    "de": "Kleinere Cover",
+    "fr": "Petites couvertures",
+    "pt": "Capas menores",
+    "ja": "表紙を縮小",
+    "zh": "缩小封面"
+  },
+  "Larger covers": {
+    "ru": "Увеличить обложки",
+    "es": "Portadas grandes",
+    "de": "Größere Cover",
+    "fr": "Grandes couvertures",
+    "pt": "Capas maiores",
+    "ja": "表紙を拡大",
+    "zh": "放大封面"
+  },
+  "On device": {
+    "ru": "На устройстве",
+    "es": "En el dispositivo",
+    "de": "Auf dem Gerät",
+    "fr": "Sur l’appareil",
+    "pt": "No dispositivo",
+    "ja": "端末内",
+    "zh": "本机"
+  },
+  "min": {
+    "ru": "мин",
+    "es": "min",
+    "de": "Min.",
+    "fr": "min",
+    "pt": "min",
+    "ja": "分",
+    "zh": "分钟"
+  },
+  "This cannot be undone.": {
+    "ru": "Удаление необратимо.",
+    "es": "Se eliminará de forma permanente.",
+    "de": "Wird dauerhaft gelöscht.",
+    "fr": "Suppression définitive.",
+    "pt": "O item será excluído permanentemente.",
+    "ja": "完全に削除されます。",
+    "zh": "将永久删除此条目。"
+  }
+}
