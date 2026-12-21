@@ -50,3 +50,13 @@ header [data-act=profile]{padding:5px;display:grid;place-items:center}
 
 .guide-target{outline:3px solid var(--accent)!important;outline-offset:3px}
 .guide-box{position:fixed;right:16px;bottom:90px;z-index:4;width:min(330px,calc(100vw - 32px));box-shadow:0 5px 24px #0003}
+.placeholder{grid-column:1/-1;padding:clamp(16px,5vw,55px);border:1px dashed var(--line)}
+.placeholder .row{justify-content:center}
+.placeholder h3{margin-bottom:20px}
+nav button.active .tab-icon{color:inherit}
+.mobile-tabs button span{max-width:20vw;overflow:hidden;text-overflow:ellipsis}
+.dialog,.dialog .fields,.dialog label,.layout>section{min-width:0;overflow-wrap:anywhere}
+.dialog input,.dialog select,.dialog textarea{max-width:100%;width:100%}
+.overlay{grid-template-columns:minmax(0,1fr)}
+footer a{color:var(--muted)}
+@media(max-width:470px){.mobile-tabs button[data-act=category-add]{display:none}.mobile-tabs button{padding:8px}.toolbar button,.toolbar select{font-size:14px;padding:9px}.grid{grid-template-columns:repeat(auto-fill,minmax(min(var(--min),42vw),1fr))}.guide-box{bottom:85px;padding:12px}.dialog{padding:13px}}

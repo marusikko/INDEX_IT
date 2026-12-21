@@ -14,6 +14,9 @@ const languages={en:'English',ru:'Русский',es:'Español',de:'Deutsch',fr:
 prefs.language=(navigator.language||'en').split('-')[0];
 if(!languages[prefs.language])prefs.language='en';
 const aliases={'Profile':'Profile and settings','Settings':'Profile and settings','+ Add':'Add entry','Title A–Z':'Title A–Z','Date':'By date','Shelf order':'Shelf order','Search library':'Search by title','All statuses':'All','☆ Favorites':'Favorites only','★ Favorites':'Favorites only','List':'List','Grid':'Grid','Original covers':'Original covers','Drawn covers':'Drawn covers'};
+const russian={
+'Library':'Библиотека','+ List':'+ Список','Manage lists':'Мои списки','Any rating':'Любая оценка','Nothing here yet. Add your first entry.':'Здесь пока пусто. Добавьте первую запись.','Next':'Далее','Switch between your lists here.':'Здесь можно переключаться между списками.','Filter by status or change the sort order.':'Выберите статус или порядок сортировки.','Add a title manually or search online.':'Добавьте запись вручную или найдите её в интернете.','Share the currently filtered list as an image.':'Сохраните выбранные записи в виде картинки.','Open settings to change themes or import and export a backup.':'В настройках можно сменить тему и перенести библиотеку через ZIP.','Category':'Категория','Find title online':'Найти в интернете','Cover URL':'Ссылка на обложку','Platform / author':'Платформа или автор','Minutes (movies)':'Длительность фильма в минутах','Genres / tags':'Жанры и теги','Completion date':'Дата завершения','Notes':'Заметки','Edit':'Изменить','Move':'Переместить','☆ Save':'☆ В закладки','★ Saved':'★ В закладках','Appearance':'Оформление','Theme':'Тема','Light':'Светлая','Statistics':'Статистика','Add repeat entry':'Добавить повторную запись','New category':'Новая категория','Create':'Создать','Search':'Поиск','Find a title':'Поиск по названию','Search title':'Название','Flip cover':'Перевернуть обложку','First entry':'Добавить первую запись','Import ZIP file':'Импортировать ZIP','Reset filters':'Сбросить фильтры','Add list':'Добавить список','Remove':'Скрыть','Move to list':'Переместить в список','Category name':'Название категории'};
+for(const [key,ru] of Object.entries(russian))translations[key]={...translations[key],ru};
 function localize(root){
   const lang=prefs.language;if(lang==='en')return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
@@ -61,8 +64,8 @@ function visible(){
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const id=()=>String(Date.now())+String(Math.floor(Math.random()*1000)).padStart(3,'0');
 const kind=c=>['GAME','MOVIE','BOOK'].includes(c.id)?c.id:'CUSTOM';
-function image(e){return (prefs.drawn||showDrawing)&&e.drawingData?e.drawingData:e.coverData||e.drawingData||''}
-function cover(e){const src=image(e);return src?'<img class="cover" alt="" src="'+esc(src)+'">':'<div class="cover">'+esc(e.title.slice(0,1))+'</div>'}
+function image(e,detail=false){return (detail&&showDrawing?!prefs.drawn:prefs.drawn)?e.drawingData||'':e.coverData||e.drawingData||''}
+function cover(e,detail=false){const src=image(e,detail);return src?'<img class="cover" alt="" src="'+esc(src)+'">':'<div class="cover">'+esc(e.title.slice(0,1))+'</div>'}
 function monthLabel(date){if(!date)return 'Undated';const d=new Date(date+'T12:00:00');return Number.isNaN(d.valueOf())?'Undated':d.toLocaleDateString(undefined,{month:'long',year:'numeric'})}
 function cardsMarkup(list){
   let last=null;
@@ -107,6 +110,11 @@ function render(){
   ${button(prefs.favorites?'★ Favorites':'☆ Favorites','favorites')}${button(prefs.list?'Grid':'List','layout')}${button(prefs.drawn?'Original covers':'Drawn covers','drawn')}${button('−','zoom-out','aria-label="Smaller covers"')}${button('+','zoom-in','aria-label="Larger covers"')}${button('Share','share')}</div>
   <div id="cards" class="${prefs.list?'list':zoom===1?'cinema':'grid'}" style="${!prefs.list?'--min:'+([0,360,170,110,90,75,60][zoom]||170)+'px':''}">
   ${cardsMarkup(list)||'<div class="panel placeholder">Nothing here yet. Add your first entry.</div>'}</div>${zoom===1&&!prefs.list&&list.length?button('Shuffle','shuffle'):''}</section></div></main><div id="modal"></div>`;
+  const empty=$('.placeholder');
+  if(empty){
+    const filtered=state.entries.some(e=>e.categoryId===category().id);
+    empty.innerHTML='<h3>'+(filtered?'No matches':'Nothing here yet')+'</h3><div class="row">'+(filtered?button('Reset filters','reset-filter'):button('First entry','add','class="primary"')+button('Import ZIP file','import'))+'</div>';
+  }
   if(modal) drawModal();
   localize($('#app'));
   if(guideStep>=0&&!modal)renderGuide();
@@ -130,7 +138,7 @@ function drawModal(){
     localize($('#modal'));
   } else if(modal==='detail'){
     const e=entry(selected);if(!e)return close();
-    dialog('<div class="row"><h2>'+esc(e.title)+'</h2><span class="spacer"></span>'+button('Close','close')+'</div><div class="detail"><div>'+cover(e)+(e.drawingData?button('Flip cover','flip'):'')+'</div><div class="fields"><label>Status<select id="detail-status">'+stages.map(s=>'<option value="'+s+'" '+(s===e.stage?'selected':'')+'>'+stageNames[s]+'</option>').join('')+'</select></label><label>Rating</label>'+ratingButtons(e.rating)+'<p>'+esc(e.description)+'</p><small>'+esc(e.finishedOn)+'</small>'+notes(e)+'<div class="row">'+button(e.favorite?'★ Saved':'☆ Save','favorite')+button('Edit','edit')+button('Move','move')+button('Draw cover','draw')+button('Delete','delete','class="danger"')+'</div>'+button('Add repeat entry','repeat')+'</div></div>');
+    dialog('<div class="row"><h2>'+esc(e.title)+'</h2><span class="spacer"></span>'+button('Close','close')+'</div><div class="detail"><div>'+cover(e,true)+(e.drawingData?button('Flip cover','flip'):'')+'</div><div class="fields"><label>Status<select id="detail-status">'+stages.map(s=>'<option value="'+s+'" '+(s===e.stage?'selected':'')+'>'+stageNames[s]+'</option>').join('')+'</select></label><label>Rating</label>'+ratingButtons(e.rating)+'<p>'+esc(e.description)+'</p><small>'+esc(e.finishedOn)+'</small>'+notes(e)+'<div class="row">'+button(e.favorite?'★ Saved':'☆ Save','favorite')+button('Edit','edit')+button('Move','move')+button('Draw cover','draw')+button('Delete','delete','class="danger"')+'</div>'+button('Add repeat entry','repeat')+'</div></div>');
   } else if(modal==='form'){
     const e=draft;
     dialog('<div class="row"><h2>'+(editing?'Edit entry':'New entry')+'</h2><span class="spacer"></span>'+button('Close','close')+'</div><form id="entry-form" class="fields"><label>Category<select name="categoryId">'+activeCategories().map(c=>'<option value="'+esc(c.id)+'" '+(c.id===e.categoryId?'selected':'')+'>'+esc(c.label)+'</option>').join('')+'</select></label><label>Title<input name="title" required maxlength="1024" value="'+esc(e.title)+'"></label>'+button('Find title online','discover','type="button"')+'<label>Cover<input type="file" id="cover-file" accept="image/*"></label><label>Cover URL<input name="coverUrl" type="url" placeholder="https://"></label><div id="cover-preview"></div><label>Year<input name="year" type="number" min="0" max="9999" value="'+esc(e.year||'')+'"></label><label>Platform / author<input name="extra" value="'+esc(e.platform||e.author||'')+'"></label><label>Minutes (movies)<input name="minutes" type="number" min="1" value="'+esc(e.minutes||'')+'"></label><label>Genres / tags<input name="genres" value="'+esc(e.genres)+'"></label><label>Status<select name="stage">'+stages.map(s=>'<option value="'+s+'" '+(s===e.stage?'selected':'')+'>'+stageNames[s]+'</option>').join('')+'</select></label><label>Rating</label>'+ratingButtons(rating)+'<label>Completion date<input type="date" name="finishedOn" value="'+esc(e.finishedOn||today())+'"></label><label>Notes<textarea name="description" maxlength="20000">'+esc(e.description)+'</textarea></label><button class="primary" type="submit">Save</button></form>');
@@ -164,7 +172,8 @@ document.addEventListener('click',async ev=>{
     case 'restore-list':{const c=state.categories.find(x=>x.id===b.dataset.id);if(!c||activeCategories().length>=4)return;c.archived=false;delete c.position;prefs.category=c.id;return closeAfterSave()}
     case 'discover':{const f=new FormData($('#entry-form'));Object.assign(draft,{title:f.get('title'),categoryId:f.get('categoryId'),description:f.get('description'),year:Number(f.get('year')),stage:f.get('stage'),finishedOn:f.get('finishedOn'),genres:f.get('genres'),platform:f.get('extra'),author:f.get('extra'),minutes:Number(f.get('minutes'))});catalogCategory=String(f.get('categoryId'));modal=a;break}
     case 'catalog-select':{const result=catalogResults[Number(b.dataset.id)];if(!result)return;Object.assign(draft,result);modal='form';render();return}
-    case 'erase':eraser=!eraser;return updatePaintTool();
+    case 'erase':fillMode=false;eraser=!eraser;return updatePaintTool();
+    case 'trace':{const canvas=$('#paint');if(!e.coverData)return alert(translations['No covers found']?.[prefs.language]||'No covers found');const on=b.classList.toggle('active');canvas.style.backgroundImage=on?'linear-gradient(#ffffffaa,#ffffffaa),url("'+e.coverData+'")':'';canvas.style.backgroundSize='100% 100%';return}
     case 'undo':return undoPaint();
     case 'redo':return redoPaint();
     case 'fill':fillMode=!fillMode;eraser=false;return updatePaintTool();
@@ -173,7 +182,7 @@ document.addEventListener('click',async ev=>{
     case 'guide-skip':return finishGuide();
     case 'guide-next':if(++guideStep>=guideItems.length)return finishGuide();break;
     case 'avatar-remove':if(confirm('Remove profile photo?')){delete prefs.avatar;await persist()}break;
-    case 'add':return openForm();
+    case 'reset-filter':Object.assign(prefs,{query:'',filter:'',favorites:false,minRating:0});return save();case 'add':return openForm();
     case 'detail':selected=b.dataset.id;showDrawing=false;modal='detail';break;
     case 'edit':return openForm(e);
     case 'move':modal='move';break;
@@ -238,7 +247,7 @@ document.addEventListener('submit',async ev=>{
     if(!e.title)return;
     if(!editing)e.shelfPosition=Date.now();
     state.entries=state.entries.filter(x=>x.id!==e.id);state.entries.push(e);
-    prefs.category=c.id;await closeAfterSave();
+    prefs.category=c.id;if(!editing)Object.assign(prefs,{query:'',filter:'',favorites:false,minRating:0});await closeAfterSave();
   }catch(e){alert(e.message)}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&modal)close();if(ev.key==='Enter'&&ev.target.matches('.card')){selected=ev.target.dataset.id;modal='detail';render()}});
@@ -319,7 +328,7 @@ $('#import').addEventListener('change',async ev=>{
 
 let strokes=[], future=[], painting=false, brushColor='#3169b1', brushSize=8, eraser=false,fillMode=false;
 function drawCanvas(){
-  dialog('<div class="row"><h2>Draw cover</h2><span class="spacer"></span>'+button('Close','close')+'</div><canvas id="paint" width="500" height="704"></canvas><div class="toolbar"><input id="brush-color" type="color" value="'+brushColor+'"><select id="brush-size">'+[3,8,18,36].map(n=>'<option '+(n===brushSize?'selected':'')+'>'+n+'</option>').join('')+'</select>'+button('Eraser','erase')+button('Fill','fill')+button('Undo','undo')+button('Redo','redo')+button('Clear','draw-clear')+button('Save','draw-save','class="primary"')+'</div>');
+  dialog('<div class="row"><h2>Draw cover</h2><span class="spacer"></span>'+button('Close','close')+'</div><canvas id="paint" width="500" height="704"></canvas><div class="toolbar"><input id="brush-color" type="color" value="'+brushColor+'"><select id="brush-size">'+[3,8,18,36].map(n=>'<option '+(n===brushSize?'selected':'')+'>'+n+'</option>').join('')+'</select>'+button('Eraser','erase')+button('Fill','fill')+button('Onion skin','trace')+button('Undo','undo')+button('Redo','redo')+button('Clear','draw-clear')+button('Save','draw-save','class="primary"')+'</div>');
   strokes=[];future=[];const canvas=$('#paint'),ctx=canvas.getContext('2d');
   const existing=entry(selected)?.drawingData;
   if(existing){const img=new Image();img.onload=()=>{if(!strokes.length)ctx.drawImage(img,0,0,500,704)};img.src=existing}
