@@ -78,7 +78,7 @@ internal fun avatarModel(): AvatarModel = viewModel(LocalContext.current as Comp
 @Composable
 internal fun Avatar(modifier: Modifier) {
     val model = avatarModel()
-    Box(modifier.clip(CircleShape).background(Sheet), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(CircleShape).glassPane(CircleShape, strength = .36f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val d = size.width/36
             drawRoundRect(Ink, Offset(14*d,8*d), Size(8*d,9*d), CornerRadius(2*d))

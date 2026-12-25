@@ -44,6 +44,7 @@ private data class PosterPalette(
     val foreground: Int = Ink.toArgb(),
     val muted: Int = Muted.toArgb(),
     val accent: Int = Signal.toArgb(),
+    val cloudy: Boolean = overcast,
     val divider: Int = if (night) 0xff414145.toInt() else 0xffdedee1.toInt()
 )
 
@@ -72,6 +73,13 @@ private suspend fun render(context: Context, item: CollectionImage, palette: Pos
         val c = Canvas(bitmap)
         c.scale(ratio.toFloat(),ratio.toFloat())
         c.drawColor(palette.background)
+        if (palette.cloudy) {
+            val sky = Paint(Paint.ANTI_ALIAS_FLAG)
+            sky.shader = android.graphics.LinearGradient(0f, 0f, 0f, head * 2f,
+                if (night) 0xff263b57.toInt() else 0xffc9dcf6.toInt(),
+                palette.background, android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w.toFloat(), head * 2f, sky)
+        }
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         p.typeface = Typeface.create(Typeface.MONOSPACE,Typeface.BOLD)
         p.color = palette.foreground
@@ -116,7 +124,12 @@ private suspend fun render(context: Context, item: CollectionImage, palette: Pos
             },p)
         }
         val u = min(w*.022f,w*.29f/(digits.length*4))
-        digits.forEachIndexed { i,d ->
+        if (palette.cloudy) {
+            p.textSize = w * .064f
+            p.textAlign = Paint.Align.RIGHT
+            c.drawText(digits, (w-margin).toFloat(), head * .40f, p)
+            p.textAlign = Paint.Align.LEFT
+        } else digits.forEachIndexed { i,d ->
             digitRows[d.digitToInt()].forEachIndexed { row,bits ->
                 repeat(3) { col -> if (bits.digitToInt() and (4 shr col) != 0) {
                     val x = w-margin-(digits.length*4-1-i*4-col)*u
@@ -201,7 +214,7 @@ private suspend fun render(context: Context, item: CollectionImage, palette: Pos
 internal fun SharePoster(item: CollectionImage, close:()->Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val palette = remember(night) { PosterPalette() }
+    val palette = remember(night, interfaceTheme) { PosterPalette() }
     var file by remember(item, palette) { mutableStateOf<File?>(null) }
     var failed by remember(item, palette) { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { uri ->
@@ -217,8 +230,10 @@ internal fun SharePoster(item: CollectionImage, close:()->Unit) {
         catch (_: Exception) { failed=true }
         catch (_: OutOfMemoryError) { failed=true }
     }
+    GlassWindow()
     Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
-        Column(Modifier.fillMaxSize().background(Paper).safeDrawingPadding().padding(horizontal=16.dp).padding(bottom=62.dp),
+        Column(Modifier.fillMaxSize().then(if (glass) Modifier.glassPane(androidx.compose.ui.graphics.RectangleShape, strength = .80f).glassSky()
+            else Modifier.background(Paper)).safeDrawingPadding().padding(horizontal=16.dp).padding(bottom=62.dp),
             horizontalAlignment=Alignment.CenterHorizontally) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Text(item.name,Modifier.weight(1f),color=Ink,style=Mono,maxLines=1)

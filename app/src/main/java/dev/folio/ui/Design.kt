@@ -19,11 +19,11 @@ import androidx.compose.ui.semantics.*
 enum class Appearance { Day, System, Dark }
 internal var night by mutableStateOf(false)
     private set
-val Ink get() = if (night) Color(0xfff3f2ef) else Color(0xff29292b)
-val Muted get() = if (night) Color(0xffb4b4ba) else Color(0xff646468)
-val Paper get() = if (night) Color(0xff262628) else Color(0xffefeff0)
-val Sheet get() = if (night) Color(0xff131314) else Color.White
-val Signal get() = if (night) Color(0xffff493e) else Color(0xffdc3026)
+val Ink get() = if (overcast && night) Color(0xffe5edf9) else if (overcast) Color(0xff182437) else if (night) Color(0xfff3f2ef) else Color(0xff29292b)
+val Muted get() = if (overcast && night) Color(0xffaabbd2) else if (overcast) Color(0xff52647b) else if (night) Color(0xffb4b4ba) else Color(0xff646468)
+val Paper get() = if (glass2) (if(night) Color(0xff101012) else Color(0xfff2f2f7)) else if (overcast && night) Color(0xff202d42) else if (overcast) Color(0xffe4ebf5) else if (night) Color(0xff262628) else Color(0xffefeff0)
+val Sheet get() = if (glass2) (if(night) Color(0xff1c1c1e) else Color.White) else if (overcast && night) Color(0xff152238) else if (overcast) Color(0xfff3f7ff) else if (night) Color(0xff131314) else Color.White
+val Signal get() = if (glass2) (if(night) Color(0xff409cff) else Color(0xff0069df)) else if (overcast && night) Color(0xffa9ceff) else if (overcast) Color(0xff3169b1) else if (night) Color(0xffff493e) else Color(0xffdc3026)
 val Tile = RoundedCornerShape(12.dp)
 val Mono = androidx.compose.ui.text.TextStyle(
     fontFamily = FontFamily(Font(dev.folio.R.font.space_mono)), fontSize = 12.sp, letterSpacing = 0.5.sp
@@ -32,7 +32,7 @@ val Mono = androidx.compose.ui.text.TextStyle(
 @Composable
 fun FolioTheme(dark: Boolean, content: @Composable () -> Unit) {
     SideEffect { night = dark }
-    val family = FontFamily(Font(dev.folio.R.font.space_grotesk))
+    val family = if(glass2) FontFamily.SansSerif else FontFamily(Font(dev.folio.R.font.space_grotesk))
     val typography = with(Typography()) {
         copy(
             displayLarge = displayLarge.copy(fontFamily = family),

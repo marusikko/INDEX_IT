@@ -99,6 +99,8 @@ private val translations = mapOf(
     "PROFILE" to labels("ПРОФИЛЬ", "PERFIL", "PROFIL", "PROFIL", "PERFIL", "プロフィール", "个人资料"),
     "Profile name" to labels("Имя профиля", "Nombre del perfil", "Profilname", "Nom du profil", "Nome do perfil", "プロフィール名", "个人资料名称"),
     "Haptic feedback" to labels("Виброотклик", "Vibración", "Vibration", "Vibrations", "Vibração", "触覚フィードバック", "触觉反馈"),
+    "Themes" to labels("Темы", "Temas", "Designs", "Thèmes", "Temas", "テーマ", "主题"),
+    "Blocks" to labels("Блоки", "Bloques", "Blöcke", "Blocs", "Blocos", "ブロック", "方块"),
     "Export library" to labels("Экспорт библиотеки", "Exportar biblioteca", "Bibliothek exportieren", "Exporter la bibliothèque", "Exportar biblioteca", "ライブラリを書き出す", "导出资料库"),
     "Import library" to labels("Импорт библиотеки", "Importar biblioteca", "Bibliothek importieren", "Importer la bibliothèque", "Importar biblioteca", "ライブラリを読み込む", "导入资料库"),
     "Import library?" to labels("Импортировать библиотеку?", "¿Importar biblioteca?", "Bibliothek importieren?", "Importer la bibliothèque ?", "Importar biblioteca?", "ライブラリを読み込みますか？", "导入资料库？"),

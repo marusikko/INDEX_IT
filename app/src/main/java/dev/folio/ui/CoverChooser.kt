@@ -45,8 +45,10 @@ fun rememberCoverChooser(kind: Kind, title: String, current: CoverChoice?, choos
     }
     val active = page
     if (active != null) {
+        GlassWindow()
         Dialog(onDismissRequest = { page = null }) {
-            Surface(shape = RoundedCornerShape(24.dp), color = Sheet) {
+            Surface(modifier = if (glass) Modifier.glassPane(RoundedCornerShape(24.dp), strength = .90f) else Modifier,
+                shape = RoundedCornerShape(24.dp), color = if (glass) Color.Transparent else Sheet) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {

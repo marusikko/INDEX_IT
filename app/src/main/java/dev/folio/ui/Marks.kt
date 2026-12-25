@@ -67,11 +67,12 @@ internal fun StageMark(stage: Stage, side: Dp = 13.dp) {
 @Composable
 internal fun TrashButton(label: String, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(46.dp).semantics { contentDescription = label }) {
-        Canvas(Modifier.size(32.dp)) {
-            drawRoundRect(Color.White, cornerRadius = CornerRadius(9.dp.toPx()))
+        Canvas(Modifier.size(32.dp).then(if (glass) Modifier.glassPane(androidx.compose.foundation.shape.CircleShape, strength = .74f) else Modifier)) {
+            val stroke = if (glass) Ink else Color.DarkGray
+            if (!glass) drawRoundRect(Color.White, cornerRadius = CornerRadius(9.dp.toPx()))
             scale(size.width / 32f, pivot = Offset.Zero) {
-                drawRect(Color.DarkGray, Offset(10.5f, 13f), Size(11f, 10.5f), style = Stroke(2f))
-                drawLine(Color.DarkGray, Offset(7.5f, 9.5f), Offset(24.5f, 9.5f), 2f)
+                drawRect(stroke, Offset(10.5f, 13f), Size(11f, 10.5f), style = Stroke(2f))
+                drawLine(stroke, Offset(7.5f, 9.5f), Offset(24.5f, 9.5f), 2f)
                 drawRect(Signal, Offset(13f, 6f), Size(6f, 2.3f))
             }
         }
@@ -85,9 +86,9 @@ internal fun CategoryMark(icon: CategoryIcon, tint: () -> Float, side: Dp = 24.d
         val phase = progress()
         val wave = sin(PI * phase).toFloat()
         val bounce = if (icon.ordinal >= 3) 1f + wave*.14f else 1f
-        val ink = lerp(Ink, Color.White, active)
-        val base = lerp(Paper, TabBlack, active)
-        val red = lerp(Ink, Color(0xffff3630), if (accent) 1f else active)
+        val ink = lerp(Ink, if (glass) Signal else Color.White, active)
+        val base = lerp(Paper, if (glass) Sheet else TabBlack, active)
+        val red = lerp(Ink, if (glass && !accent) Ink else Color(0xffff3630), if (accent) 1f else active)
         scale(size.width / 24f * bounce, pivot = Offset.Zero) {
             fun bar(color: Color, x: Int, y: Int, w: Int, h: Int) {
                 drawRect(color, Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
@@ -221,7 +222,7 @@ internal fun Ribbon(label: String, active: Boolean, modifier: Modifier = Modifie
         val d = 1.dp.toPx()
         val x = if (header) center.x else size.width - 18*d
         val half = if (header) 8.5f*d else 8*d
-        val y = if (header) size.height + inset.coerceAtMost((52*d).toInt()) + d else -4*d
+        val y = if (header && glass) center.y + 12*d else if (header) size.height + inset.coerceAtMost((52*d).toInt()) + d else -4*d
         val bottom = if (header) center.y - (10 + 7*progress.value + 8*pull.value)*d else (21 + 7*progress.value + 8*pull.value)*d
         val shape = Path().apply {
             moveTo(x-half,y); lineTo(x+half,y); lineTo(x+half,bottom)

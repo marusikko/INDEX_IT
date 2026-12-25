@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import dev.folio.data.Entry
@@ -33,15 +34,15 @@ fun MovingPoster(entry: Entry, direction: Float = 1f, detail: Boolean = false, d
     val turn = animateFloatAsState(if (artwork) 1f else 0f, tween(420, delayMillis = stagger),label = "Cover flip")
     val reverse by remember(turn) { derivedStateOf { turn.value >= .5f } }
     Box(modifier.graphicsLayer {
-        cameraDistance = if (detail) size.width * 8f else 16f * density
+        cameraDistance = size.width * 8f + 1f
         if (detail) {
             scaleX = 1f - .095f * kotlin.math.sin(turn.value * Math.PI).toFloat()
             scaleY = scaleX
         }
         rotationY = direction * 180f * (turn.value - if (turn.value >= .5f) 1f else 0f)
-    }) {
+    }.then(if (detail) Modifier.shadow(8.dp, Tile, clip = false) else Modifier)) {
         if (reverse && entry.drawingPath != null) {
-            Box(Modifier.clip(Tile).background(Color.White)) { Poster(entry.copy(coverPath = entry.drawingPath)) }
+            Poster(entry.copy(coverPath = entry.drawingPath))
         } else if (reverse) {
             Box(Modifier.fillMaxWidth().aspectRatio(.71f).clip(Tile).background(Color.White)
                 .semantics { contentDescription = tr("No drawing") },contentAlignment = Alignment.Center) {
@@ -57,3 +58,4 @@ fun MovingPoster(entry: Entry, direction: Float = 1f, detail: Boolean = false, d
         } else Poster(entry)
     }
 }
+

@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
@@ -65,13 +66,35 @@ internal fun CategoryRail(
     val reorder by rememberUpdatedState(arrange)
     val selectedTab by rememberUpdatedState(selectedId)
     val current by rememberUpdatedState(categories)
-    BoxWithConstraints(modifier.fillMaxWidth().height(58.dp).clip(CircleShape)
-        .background(if (night) Color(0xff343437) else Color(0xfffafafa)).padding(5.dp)) {
+    val slots = categories.size + if (plus) 1 else 0
+    var pitch by remember { mutableFloatStateOf(1f) }
+    val target = (moving + (delta / pitch).roundToInt()).coerceIn(categories.indices)
+    val shiftSelected by animateFloatAsState(when {
+        moving < 0 || index == moving -> 0f
+        index in moving + 1..target -> -1f
+        index in target until moving -> 1f
+        else -> 0f
+    }, tween(145), label = "Lens displacement")
+    fun lensPosition() = when {
+        moving < 0 -> position
+        moving == index -> index + delta / pitch
+        else -> index + shiftSelected
+    }
+    val capsule = if (glass2) Modifier.shadow(4.dp,CircleShape).frost(CircleShape).glassPane(CircleShape,strength=.62f)
+        else if (overcast) Modifier.clip(CircleShape).background(Paper)
+        else if (glass) Modifier.shadow(10.dp, CircleShape).railLens(slots) { lensPosition() }
+        .frost(CircleShape).glassPane(CircleShape, strength = .57f)
+        else Modifier.clip(CircleShape).background(if (night) Color(0xff343437) else Color(0xfffafafa))
+    BoxWithConstraints(modifier.fillMaxWidth().height(58.dp).then(capsule).padding(5.dp)) {
         val step = maxWidth / (categories.size + if (plus) 1 else 0)
-        if (moving < 0) Box(Modifier.offset { IntOffset((step.toPx() * position).roundToInt(),0) }
+        if (overcast || glass2) Box(Modifier.offset { IntOffset((step.toPx() * lensPosition()).roundToInt(),0) }
+            .width(step).fillMaxHeight().padding(3.dp)
+            .then(if (glass2) Modifier.shadow(2.dp,CircleShape).background(if(night) Color(0xff48484c) else Color.White,CircleShape) else Modifier.background(Signal.copy(alpha=.22f),CircleShape)))
+        if (moving < 0 && !glass) Box(Modifier.offset { IntOffset((step.toPx() * position).roundToInt(),0) }
             .width(step).fillMaxHeight().padding(vertical = 3.dp)
             .background(TabBlack, CircleShape))
         val stride = with(androidx.compose.ui.platform.LocalDensity.current) { step.toPx() }
+        SideEffect { pitch = stride.coerceAtLeast(1f) }
         val destination = (moving + (delta / stride).roundToInt()).coerceIn(categories.indices)
         Row(Modifier.width(step * categories.size).pointerInput(stride, arrange != null, tour, categories) {
             awaitEachGesture {
@@ -135,7 +158,7 @@ internal fun CategoryRail(
                     if (setIcon != null && (categories.size > 1 || item.kind == Kind.CUSTOM)) onLongClick { picker = item.id; true }
                 }, contentAlignment = Alignment.Center) {
                     // Keep the selection in the same translated layer even when a neighbour pushes it aside.
-                    if (moving >= 0 && chosen) {
+                    if (!glass && moving >= 0 && chosen) {
                         Box(Modifier.matchParentSize().padding(vertical = 3.dp).background(TabBlack, CircleShape))
                     }
                     Box(Modifier.graphicsLayer {
@@ -155,7 +178,7 @@ internal fun CategoryRail(
                                 Row(Modifier.padding(horizontal = 6.dp)) {
                                     group.forEach { icon ->
                                         Box(Modifier.size(50.dp).padding(2.dp).clip(Tile)
-                                            .background(if (icon == item.icon) TabBlack else Paper)
+                                            .background(if (icon == item.icon) (if (glass) Signal.copy(.12f) else TabBlack) else Paper)
                                             .semantics { contentDescription = tr(icon.label) }
                                             .clickable { tick(); picker = null; setIcon(item.id,icon); tour?.advance(2,3) },
                                             contentAlignment = Alignment.Center) {
@@ -168,6 +191,11 @@ internal fun CategoryRail(
                     }
                 }
             }
+        }
+        if (glass && !overcast && !glass2) {
+            Box(Modifier.offset { IntOffset((step.toPx() * lensPosition()).roundToInt(), 0) }
+                .width(step).fillMaxHeight().padding(horizontal = 1.dp, vertical = 1.dp)
+                .glassPane(CircleShape, tint = Signal, strength = if (night) .14f else .085f))
         }
         if (plus) Box(Modifier.align(Alignment.CenterEnd).width(step).fillMaxHeight()
             .clickable { tick(); adding=true }.semantics { contentDescription=tr("Add category") },

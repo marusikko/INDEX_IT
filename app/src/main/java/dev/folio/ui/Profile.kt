@@ -31,6 +31,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,10 +59,11 @@ fun rememberTick(): () -> Unit {
 fun ProfilePanel(
     visible: Boolean, dismiss: () -> Unit, count: Int, haptics: Boolean,
     theme: Appearance, chooseTheme: (Appearance) -> Unit,
-    setHaptics: (Boolean) -> Unit, busy: Boolean, export: (Uri) -> Unit, restore: (Uri) -> Unit, sync: (String) -> Unit, tutorial: () -> Unit
+    setHaptics: (Boolean) -> Unit, busy: Boolean, export: (Uri) -> Unit, restore: (Uri) -> Unit, tutorial: () -> Unit
 ) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
+    val prefs = remember(context) { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
+    val frosted = glass
     val rotation = remember { Animatable(0f) }
     val checkScope = rememberCoroutineScope()
     var manualCheck by remember { mutableStateOf(false) }
@@ -90,7 +93,6 @@ fun ProfilePanel(
     }
     var support by rememberSaveable { mutableStateOf(false) }
     if (support) SupportDialog { support = false }
-    val google = rememberDrive(sync,busy)
     val links = LocalUriHandler.current
     var showLanguages by rememberSaveable { mutableStateOf(false) }
     if (showLanguages) AlertDialog(onDismissRequest = { showLanguages = false }, containerColor = Sheet,
@@ -114,7 +116,7 @@ fun ProfilePanel(
     val pick = rememberLauncherForActivityResult(OpenDocument()) { pending = it }
     BackHandler(visible) { dismiss() }
     AnimatedVisibility(visible, enter = fadeIn(tween(180)), exit = fadeOut(tween(220))) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .42f))
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (frosted) .23f else .42f))
             .clickable(remember { MutableInteractionSource() }, indication = null,
                 onClickLabel = tr("Close profile"), onClick = dismiss))
     }
@@ -148,6 +150,7 @@ fun ProfilePanel(
                 }
             })
         Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
+            val panel = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
             Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()
                 .onSizeChanged { height = it.height }
                 .graphicsLayer {
@@ -157,8 +160,9 @@ fun ProfilePanel(
                     scaleY = 1 + pull / (1 + pull / threshold) / height
                 }
                 .then(gesture)
-                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .background(Paper).semantics { paneTitle = tr("Profile and settings") }
+                .clip(panel)
+                .then(if (frosted) Modifier.glassPane(panel, Paper, .84f) else Modifier.background(Paper))
+                .semantics { paneTitle = tr("Profile and settings") }
                 .pointerInput(Unit) { detectTapGestures { } }
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 22.dp)) {
@@ -186,28 +190,22 @@ fun ProfilePanel(
                     ProfileIcon(MenuIcon.EDIT)
                 }
                 Spacer(Modifier.height(12.dp))
-                Column(Modifier.clip(RoundedCornerShape(22.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val row = Modifier.fillMaxWidth().background(Sheet)
-                    Row(row.toggleable(google.enabled, enabled = !busy && !google.pending, role = Role.Switch,
-                        onValueChange = google.toggle).padding(horizontal=16.dp).heightIn(min = 50.dp),
-                        verticalAlignment=Alignment.CenterVertically) {
-                        ProfileIcon(MenuIcon.SYNC)
-                        Column(Modifier.weight(1f).padding(horizontal=12.dp,vertical=5.dp)) {
-                            Text(tr("Google sync"))
-                            if (google.enabled) {
-                                val last = remember(busy) { prefs.getLong("syncTime",0) }
-                                Text(if (last==0L) tr("Not synced") else tr("Last sync")+" · "+
-                                    java.text.DateFormat.getDateTimeInstance(3,3).format(java.util.Date(last)),
-                                    color=Muted,fontSize=11.sp,lineHeight=14.sp)
-                            }
-                        }
-                        if (google.pending) CircularProgressIndicator(Modifier.size(22.dp)) else Switch(google.enabled,null)
-                    }
+                val group = RoundedCornerShape(22.dp)
+                Column(Modifier.clip(group).then(if (frosted) Modifier
+                    .border(1.dp, Color.White.copy(if (night) .19f else .65f), group)
+                    .background(Ink.copy(.055f)) else Modifier),
+                    verticalArrangement = Arrangement.spacedBy(if (frosted) 1.dp else 2.dp)) {
+                    val row = Modifier.fillMaxWidth().background(if (frosted) Sheet.copy(.50f) else Sheet)
                     Row(row.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Appearance.entries.forEach { option ->
                             val active = option == theme
-                            Box(Modifier.weight(1f).height(39.dp).clip(Tile)
-                                .background(if (active) Ink else Paper)
+                            val shape = if (frosted) CircleShape else Tile
+                            Box(Modifier.weight(1f).height(39.dp).clip(shape)
+                                .then(when {
+                                    !frosted -> Modifier.background(if (active) Ink else Paper)
+                                    active -> Modifier.glassPane(shape, Ink, .90f)
+                                    else -> Modifier.background(Paper.copy(.35f))
+                                })
                                 .clickable { chooseTheme(option) }, contentAlignment = Alignment.Center) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     val tint = if (active) Sheet else Ink
@@ -235,13 +233,8 @@ fun ProfilePanel(
                             }
                         }
                     }
-                    Row(row.toggleable(haptics, role = Role.Switch, onValueChange = setHaptics)
-                        .padding(horizontal = 16.dp).heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ProfileIcon(MenuIcon.TICKS)
-                        Text(tr("Haptic feedback"), Modifier.padding(horizontal = 12.dp).weight(1f),
-                            fontWeight = FontWeight.Medium)
-                        Switch(haptics, onCheckedChange = null)
-                    }
+                    ProfileSwitch(row, MenuIcon.TICKS, tr("Haptic feedback"), haptics, setHaptics)
+                    ThemePicker(Modifier.fillMaxWidth(), prefs::chooseInterfaceTheme)
                     Row(row.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                         val half = Modifier.weight(1f).fillMaxHeight()
                         ProfileAction(half, MenuIcon.EXPORT, tr("Export"), !busy) {
@@ -335,7 +328,96 @@ fun ProfilePanel(
     }
 }
 
+@Composable
+private fun ThemePicker(modifier: Modifier, choose: (InterfaceTheme) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val tick = rememberTick()
+    val current = interfaceTheme
+    Box(modifier) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = true }
+            .heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            ThemeMark(current)
+            Text(tr("Themes"), Modifier.padding(start = 12.dp, end = 6.dp), fontWeight = FontWeight.Medium)
+            Text(tr(current.label), Modifier.weight(1f).padding(horizontal = 6.dp), fontSize = 14.sp,
+                lineHeight = 17.sp, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            val angle = animateFloatAsState(if (expanded) 180f else 0f, tween(180), label = "Theme menu")
+            Canvas(Modifier.size(15.dp).graphicsLayer { rotationZ = angle.value }) {
+                val d = size.width / 15
+                drawLine(Muted, Offset(2*d,5*d), Offset(7.5f*d,10*d), 1.6f*d, StrokeCap.Round)
+                drawLine(Muted, Offset(7.5f*d,10*d), Offset(13*d,5*d), 1.6f*d, StrokeCap.Round)
+            }
+        }
+        DropdownMenu(expanded, { expanded = false }, modifier = Modifier.width(248.dp).selectableGroup(),
+            shape = RoundedCornerShape(22.dp), containerColor = Sheet) {
+            InterfaceTheme.entries.forEach { option ->
+                val selected = current == option
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(Tile)
+                    .background(if (selected) Signal.copy(.09f) else Color.Transparent)
+                    .selectable(selected, role = Role.RadioButton) {
+                        if (!selected) {
+                            tick()
+                            choose(option)
+                        }
+                        expanded = false
+                    }
+                    .heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    ThemeMark(option)
+                    Text(tr(option.label), Modifier.weight(1f).padding(horizontal = 12.dp),
+                        color = Ink, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+                    if (selected) Canvas(Modifier.size(18.dp)) {
+                        val d = size.width / 18
+                        drawLine(Signal, Offset(2*d,9*d), Offset(7*d,14*d), 2.3f*d, StrokeCap.Round)
+                        drawLine(Signal, Offset(7*d,14*d), Offset(16*d,4*d), 2.3f*d, StrokeCap.Round)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeMark(theme: InterfaceTheme) {
+    Canvas(Modifier.size(22.dp)) {
+        val d = size.width / 22
+        when (theme) {
+            InterfaceTheme.BLOCKS -> repeat(4) { i ->
+                drawRect(if (i == 0) Signal else Ink, Offset((1 + i % 2 * 11)*d, (1 + i / 2 * 11)*d),
+                    Size(9*d, 9*d))
+            }
+            InterfaceTheme.DOTS -> repeat(9) { i ->
+                drawCircle(if (i == 4) Signal else Ink, (if (i == 4) 2.8f else 1.8f)*d,
+                    Offset((4 + i % 3 * 7)*d, (4 + i / 3 * 7)*d))
+            }
+            InterfaceTheme.OVERCAST -> {
+                drawCircle(Ink, 6*d, Offset(8*d,10*d))
+                drawCircle(Ink, 7*d, Offset(15*d,9*d))
+                drawRoundRect(Signal, Offset(2*d,11*d), Size(19*d,8*d), CornerRadius(4*d))
+            }
+            InterfaceTheme.GLASS2 -> {
+                drawCircle(Color(0xff007aff), 8*d, Offset(10*d, 11*d))
+                drawCircle(Sheet.copy(.6f), 7*d, Offset(14*d, 13*d))
+                drawCircle(Ink, 7*d, Offset(14*d, 13*d),style=Stroke(d))
+                drawArc(Color.White,195f,85f,false,Offset(9*d,8*d),Size(10*d,10*d),style=Stroke(1.6f*d))
+            }
+        }
+    }
+}
+
 private enum class MenuIcon { EDIT, TICKS, EXPORT, IMPORT, LANGUAGE, SYNC }
+
+@Composable
+private fun ProfileSwitch(
+    modifier: Modifier, icon: MenuIcon, label: String, checked: Boolean, onChange: (Boolean) -> Unit
+) {
+    Row(modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange)
+        .padding(horizontal = 16.dp).heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
+        ProfileIcon(icon)
+        Text(label, Modifier.padding(horizontal = 12.dp).weight(1f), fontWeight = FontWeight.Medium)
+        Switch(checked, onCheckedChange = null)
+    }
+}
 
 @Composable
 private fun ProfileAction(modifier: Modifier, icon: MenuIcon, label: String, enabled: Boolean, action: () -> Unit) {
@@ -389,3 +471,5 @@ private fun ProfileIcon(icon: MenuIcon) {
         }
     }
 }
+
+

@@ -212,7 +212,7 @@ internal fun ShelfGrid(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(if (listMode) 0.dp else if (compact) 12.dp else 18.dp),
-            contentPadding = PaddingValues(top = 9.dp, bottom = 36.dp)
+            contentPadding = PaddingValues(top = 9.dp, bottom = if (glass) 100.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 36.dp)
         ) {
             fun LazyGridScope.section(rows: List<Entry>) {
             itemsIndexed(rows, key = { _, entry -> entry.id }, contentType = { _, _ -> listMode }) { index, entry ->

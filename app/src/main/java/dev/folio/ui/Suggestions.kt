@@ -57,7 +57,9 @@ private fun Lookup(kind: Kind, query: String, content: @Composable (List<Catalog
 fun Suggestions(
     kind: Kind, query: String, existing: List<Entry>, dismiss: () -> Unit, choose: (CatalogItem) -> Unit
 ) {
-    Column(Modifier.fillMaxWidth().clip(Tile).background(Paper).padding(horizontal = 12.dp, vertical = 2.dp)) {
+    val frame = if (glass) RoundedCornerShape(22.dp) else Tile
+    Column(Modifier.fillMaxWidth().clip(frame).glassPane(frame, if (glass) Sheet else Paper, strength = .74f)
+        .padding(horizontal = 12.dp, vertical = 2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tr("ONLINE"), Modifier.weight(1f), color = Muted, style = Mono, letterSpacing = 2.sp)
             TextButton(onClick = dismiss) { Text(tr("Enter manually"), color = Ink) }
@@ -107,7 +109,10 @@ fun CoverMatches(kind: Kind, query: String, choose: (CoverChoice) -> Unit) {
         else LazyVerticalGrid(GridCells.Adaptive(92.dp), Modifier.fillMaxWidth().heightIn(max = 340.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(images, key = { it.image!! }) { item ->
-                Column(Modifier.clip(Tile).clickable { choose(CoverChoice(item.image!!)) }) {
+                val tile = if (glass) Modifier.glassPane(Tile, strength = .52f).clip(Tile)
+                    .clickable { choose(CoverChoice(item.image!!)) }.padding(6.dp)
+                    else Modifier.clip(Tile).clickable { choose(CoverChoice(item.image!!)) }
+                Column(tile) {
                     AsyncImage(item.image, item.title, Modifier.fillMaxWidth().aspectRatio(.71f).clip(Tile)
                         .background(Paper), contentScale = ContentScale.Crop)
                     Text(item.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,

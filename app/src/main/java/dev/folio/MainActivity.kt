@@ -42,6 +42,7 @@ class LibraryApp : Application(), coil.ImageLoaderFactory {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        restoreInterfaceTheme(getSharedPreferences("profile", MODE_PRIVATE))
         language = getSharedPreferences("profile", MODE_PRIVATE).getString("language", null)
             ?: (0 until resources.configuration.locales.size()).map { resources.configuration.locales[it].language }.firstOrNull { it in languages } ?: "en"
         getSharedPreferences("profile", MODE_PRIVATE).edit().remove("kinoKey").apply()
@@ -94,6 +95,7 @@ class MainActivity : ComponentActivity() {
             teaching=false
         }
         LaunchedEffect(guide.step) { if (guide.step==14) finishTour() }
+        var addingGlass by rememberSaveable { mutableStateOf(false) }
         var profile by rememberSaveable { mutableStateOf(false) }
         val prefs = remember { getSharedPreferences("profile", MODE_PRIVATE) }
         var haptics by remember { mutableStateOf(prefs.getBoolean("haptics", true)) }
@@ -114,7 +116,10 @@ class MainActivity : ComponentActivity() {
                         }
                         is Effect.Edited -> if (nav.currentDestination?.route == "edit/{id}" &&
                             nav.currentBackStackEntry?.arguments?.getLong("id") == event.id) nav.popBackStack()
-                        is Effect.Created -> if (nav.currentDestination?.route == "add") {
+                        is Effect.Created -> if (addingGlass && nav.currentDestination?.route == "library") {
+                            addingGlass = false
+                            nav.navigate("entry/${event.id}")
+                        } else if (nav.currentDestination?.route == "add") {
                             nav.navigate("entry/${event.id}") { popUpTo("library") }
                         }
                         is Effect.Removed -> if (nav.currentBackStackEntry?.arguments?.getLong("id") == event.id) {
@@ -126,7 +131,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         CompositionLocalProvider(LocalGuide provides lesson, LocalTicksEnabled provides haptics, LocalArtwork provides (if(teaching) guide.drawing else art)) {
-            Box(Modifier.fillMaxSize().background(Sheet)) {
+            val windows = remember { GlassWindows() }
+            CompositionLocalProvider(LocalGlassWindows provides windows) {
+            Box(Modifier.fillMaxSize().background(Sheet).behindGlassWindows(windows)) {
                 SharedTransitionLayout {
                 CompositionLocalProvider(SharedShelf provides this) {
                 NavHost(nav, startDestination = "library",
@@ -139,16 +146,30 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(ScreenMotion provides this) {
                         val liveShelf = if (lesson == null) model.state.collectAsState().value else shelf
                         key(liveShelf.categories.map { it.id }) {
-                        Library(liveShelf, { if (lesson == null) model.change(it) else lesson.selection = it }, model::toggle,
-                            open = { lesson?.advance(9,10); nav.navigate("entry/$it") { launchSingleTop = true } },
-                            move = model::moveEntry, remove = model::remove, profile = { profile = true },
-                            add = { lesson?.advance(6,8); nav.navigate("add") { launchSingleTop = true } },
-                            artwork = { if(lesson!=null) { lesson.drawing=true; lesson.advance(5,7) } else showArt(!art) }, reorder = model::reorder, setIcon = { id,icon ->
-                                if (lesson == null) model.setIcon(id,icon)
-                                else lesson.tabs = lesson.tabs.map { if (it.id == id) it.copy(icon=icon) else it }
-                            }, arrange = { ids ->
-                                if (lesson == null) model.arrange(ids) else lesson.tabs = lesson.tabs.withTabs(ids)
-                            }, rename = model::rename, addTab = model::addTab, removeTab = model::removeTab, purgeTab = model::purgeTab)
+                        val library: @Composable () -> Unit = {
+                            Library(liveShelf, { if (lesson == null) model.change(it) else lesson.selection = it }, model::toggle,
+                                open = { lesson?.advance(9,10); nav.navigate("entry/$it") { launchSingleTop = true } },
+                                move = model::moveEntry, remove = model::remove, profile = { profile = true },
+                                add = { lesson?.advance(6,8); if (glass) addingGlass = true else nav.navigate("add") { launchSingleTop = true } },
+                                artwork = { if(lesson!=null) { lesson.drawing=true; lesson.advance(5,7) } else showArt(!art) }, reorder = model::reorder, setIcon = { id,icon ->
+                                    if (lesson == null) model.setIcon(id,icon)
+                                    else lesson.tabs = lesson.tabs.map { if (it.id == id) it.copy(icon=icon) else it }
+                                }, arrange = { ids ->
+                                    if (lesson == null) model.arrange(ids) else lesson.tabs = lesson.tabs.withTabs(ids)
+                                }, rename = model::rename, addTab = model::addTab, removeTab = model::removeTab, purgeTab = model::purgeTab)
+                        }
+                        if (glass) GlassReveal(addingGlass, profile, library) {
+                            androidx.activity.compose.BackHandler { addingGlass = false }
+                            CreateEntry(if (lesson != null) "MOVIE" else liveShelf.selection.categoryId,
+                                liveShelf.categories, busy != null, { addingGlass = false }, { entry, cover ->
+                                    if (lesson == null) model.create(entry, cover) else {
+                                        lesson.sample = entry.copy(id = PRACTICE_ID, coverPath = lesson.poster)
+                                        lesson.selection = Selection(categoryId = "MOVIE")
+                                        addingGlass = false
+                                        lesson.step = 9
+                                    }
+                                }, liveShelf.all)
+                        } else library()
                         }
                         }
                     }
@@ -211,13 +232,14 @@ class MainActivity : ComponentActivity() {
                     setHaptics = {
                         haptics = it
                         prefs.edit().putBoolean("haptics", it).apply()
-                    }, busy = busy != null, export = model::export, restore = model::restore, sync = model::sync, tutorial = { guide = Guide(); teaching = true })
+                    }, busy = busy != null, export = model::export, restore = model::restore, tutorial = { guide = Guide(); teaching = true })
                 if (teaching && shelf.ready && !profile && LocalIntro.current == null) Tutorial(guide, ::finishTour)
                 busy?.let {
                     LinearProgressIndicator(Modifier.statusBarsPadding().fillMaxWidth(), color = Signal)
                 }
                 SnackbarHost(messages, Modifier.align(Alignment.BottomCenter)
                     .navigationBarsPadding().imePadding().padding(bottom = 12.dp))
+            }
             }
         }
     }

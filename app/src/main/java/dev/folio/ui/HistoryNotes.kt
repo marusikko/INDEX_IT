@@ -5,6 +5,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,7 +60,10 @@ internal fun WheelDate(value:String?, dismiss:()->Unit, choose:(String)->Unit) {
     val months=remember(language) { Month.values().map { it.getDisplayName(TextStyle.FULL_STANDALONE,Locale.forLanguageTag(language)) } }
     AlertDialog(onDismissRequest=dismiss,containerColor=Sheet,shape=Tile,
         text={Box(contentAlignment=Alignment.Center) {
-            Box(Modifier.fillMaxWidth().height(40.dp).background(Signal.copy(.09f),Tile))
+            Box(Modifier.fillMaxWidth().height(40.dp).then(
+                if (glass) Modifier.glassPane(CircleShape, tint = Signal, strength = .12f)
+                else Modifier.background(Signal.copy(.09f),Tile)
+            ))
             Row {
                 key(length) { Wheel((1..length).map { it.toString() },minOf(day,length)-1,Modifier.weight(.8f)) { day=it+1 } }
                 Wheel(months,month-1,Modifier.weight(1.9f)) { month=it+1 }
@@ -130,7 +134,9 @@ internal fun HistoryNotes(entry:Entry, save:(String,Boolean)->Unit) {
             }
         }
     } }
-    TextButton(onClick={confirm(RepeatNote(UUID.randomUUID().toString(),LocalDate.now().toString()))}) {
+    TextButton(onClick={confirm(RepeatNote(UUID.randomUUID().toString(),LocalDate.now().toString()))},
+        modifier = if (glass) Modifier.padding(top = 10.dp).glassPane(CircleShape, strength = .53f)
+            .padding(horizontal = 6.dp) else Modifier) {
         Text("+",color=Signal,fontSize=23.sp)
         Text(tr(label),Modifier.padding(start=8.dp),color=Ink)
     }

@@ -148,8 +148,15 @@ fun Library(
     val focus = LocalFocusManager.current
     var target by remember(pager) { mutableStateOf<Int?>(null) }
     var cinema by remember { mutableStateOf<CinemaSession?>(null) }
+    val liquid = rememberLiquidEnabled()
     Surface(Modifier.fillMaxSize(), color = Paper, contentColor = Ink) {
-        Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        val space = safe.asPaddingValues()
+        val statusHeight = if (glass) space.calculateTopPadding() else 0.dp
+        val navHeight = if (glass) space.calculateBottomPadding() else 0.dp
+        val edges = if (glass) Modifier.windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
+            else Modifier.safeDrawingPadding()
+        Box(edges, contentAlignment = Alignment.TopCenter) {
             BoxWithConstraints(Modifier.widthIn(max = 1100.dp).fillMaxSize()) {
                 val width = (maxWidth.value - 28).coerceAtLeast(1f)
                 val maxColumns = maxOf(6, ((width + 8) / 82).toInt())
@@ -165,13 +172,14 @@ fun Library(
                     !listMode && next != columns && !editing
                 }
                 val compact = width / columns < 143 * LocalDensity.current.fontScale
-                val short = maxHeight < 420.dp
+                val short = maxHeight - statusHeight - navHeight < 420.dp
                 val page = pager.currentPage.coerceIn(tabs.indices)
                 val count = shelf.itemsFor(tabs[page].id).size
                 val totalHeight = if (short) 74.dp else 118.dp
-                val pixels = with(LocalDensity.current) { totalHeight.toPx() }
-                val scrolls = remember(pixels, tabs.map { it.id }, filter.status, filter.query, filter.favorites, filter.order) {
-                    List(tabs.size) { CountScroll(pixels) }
+                val header = if (short) 54.dp else 74.dp
+                val pixels = with(LocalDensity.current) { (totalHeight + if (glass) header + statusHeight else 0.dp).toPx() }
+                val scrolls = remember(pixels, overcast, tabs.map { it.id }, filter.status, filter.query, filter.favorites, filter.order) {
+                    List(tabs.size) { CountScroll(pixels, overcast) }
                 }
                 // Keep their lazy viewports ready on phones with enough RAM.
                 val neighbors = remember(context, tabs.size) {
@@ -180,25 +188,27 @@ fun Library(
                 }
                 val active = target?.takeIf { it in tabs.indices } ?: page
                 LaunchedEffect(guide?.step) { if (guide?.sample != null) listMode=false }
-                Column(Modifier.fillMaxSize()) {
-                    Toolbar(filter, listMode, short, { editing = false; profile() }, change,
-                        count, editing, { editing = false }, artwork, {
-                            tick()
-                            val category=tabs[page]
-                            val visible = shelf.itemsFor(category.id).filterNot { it.id == PRACTICE_ID }
-                            preview = CollectionImage(category.displayTitle(),
-                                visible.ifEmpty { listOfNotNull(guide?.sample) }, artMode,
-                                tr(filter.status?.label ?: "All"), filter.order, filter.favorites, listMode)
-                        }) {
-                        editing = false
-                        listMode = !listMode
-                        guide?.advance(4,6)
-                        if (guide == null) preferences.edit().putBoolean("list",listMode).apply()
+                val footer = if (short) 62.dp else 82.dp
+                val animateDots = cinema == null && preview == null
+                val motion = if (liquid) rememberLiquidMotion(maxWidth, maxHeight,
+                    if (animateDots) rememberLiquidTilt() else null, animateDots) else null
+                if (motion != null) {
+                    LiquidBackdrop(motion, Modifier.matchParentSize(), header, if (editing) 0.dp else footer)
+                }
+                val layer = if (glass && !glass2) androidx.compose.ui.graphics.rememberGraphicsLayer() else null
+                val scene = remember(layer) { layer?.let { ShelfScene(it) } }
+                Box(Modifier.fillMaxSize().liquidInput(motion)) {
+                    val inset = if (glass) 0.dp else header
+                    val lower = if (editing || glass) 0.dp else footer
+                    Box(Modifier.fillMaxSize().padding(top = inset, bottom = lower)
+                        .recordShelf(scene)
+                        .then(if (glass) Modifier.glassSky() else Modifier.clip(RoundedCornerShape(24.dp)))
+                        .then(if (motion == null && !glass) Modifier.background(Sheet) else Modifier)
+                        .padding(horizontal = 14.dp)) {
+                    Box(Modifier.padding(top = if (glass) header + statusHeight else 0.dp)) {
+                        PixelTotal(count, totalHeight - 26.dp, scrolls[page], motion, header)
+                        CategoryCaption(tabs[page], totalHeight, scrolls[page]) { rename(tabs[page].id,it) }
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                        .background(Sheet).padding(horizontal = 14.dp)) {
-                    PixelTotal(count, totalHeight - 26.dp, scrolls[page])
-                    CategoryCaption(tabs[page], totalHeight, scrolls[page]) { rename(tabs[page].id,it) }
                     key(tabIds) {
                     HorizontalPager(
                         state = pager,
@@ -282,11 +292,30 @@ fun Library(
                     }
                     }
                     }
+                    if (glass) Spacer(Modifier.matchParentSize().systemShade(statusHeight, navHeight))
+                    CompositionLocalProvider(LocalShelfScene provides scene) {
+                    Box(Modifier.fillMaxWidth().padding(top = statusHeight)) {
+                    Toolbar(filter, listMode, short, header, { editing = false; profile() }, change,
+                        count, editing, { editing = false }, artwork, {
+                            tick()
+                            val category=tabs[page]
+                            val visible = shelf.itemsFor(category.id).filterNot { it.id == PRACTICE_ID }
+                            preview = CollectionImage(category.displayTitle(),
+                                visible.ifEmpty { listOfNotNull(guide?.sample) }, artMode,
+                                tr(filter.status?.label ?: "All"), filter.order, filter.favorites, listMode)
+                        }) {
+                        editing = false
+                        listMode = !listMode
+                        guide?.advance(4,6)
+                        if (guide == null) preferences.edit().putBoolean("list",listMode).apply()
+                    }
+                    }
                     if (!editing) {
-                        Row(Modifier.fillMaxWidth().height(if (short) 62.dp else 82.dp)
+                        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = navHeight).height(footer)
                             .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center) {
-                            Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.width(56.dp).then(if (glass) Modifier.height(48.dp).padding(horizontal = 4.dp)
+                                .shadow(6.dp, CircleShape).frost(CircleShape).glassPane(CircleShape, strength = .60f) else Modifier), contentAlignment = Alignment.Center) {
                                 Ribbon(if (filter.favorites) tr("Show all") else tr("Favorites only"), filter.favorites, header = true) {
                                     change(filter.copy(favorites = !filter.favorites))
                                 }
@@ -307,6 +336,7 @@ fun Library(
                                 Box(Modifier.guide(6)) { AddButton(add) }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -343,15 +373,21 @@ internal fun Modifier.resizeGrid(onScale: (Float, Offset) -> Unit = { _, _ -> },
 }
 
 @Composable
-private fun Toolbar(filter: Selection, listMode: Boolean, short: Boolean, profile: () -> Unit,
+private fun Modifier.chromeCapsule(): Modifier = if (glass2) shadow(2.dp,CircleShape).frost(CircleShape).glassPane(CircleShape,strength=.68f) else if (overcast) background(Paper, CircleShape) else if (glass) shadow(5.dp, CircleShape)
+    .frost(CircleShape).glassPane(CircleShape, strength = .63f) else this
+
+@Composable
+private fun Toolbar(filter: Selection, listMode: Boolean, short: Boolean, height: Dp, profile: () -> Unit,
     change: (Selection) -> Unit, count: Int, editing: Boolean, done: () -> Unit, artwork: () -> Unit, share: () -> Unit, switchLayout: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(if (short) 54.dp else 74.dp).padding(horizontal = 10.dp),
+    Box(Modifier.fillMaxWidth().height(height).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center) {
         Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.chromeCapsule(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.guide(3)) { FilterButton(filter, count, change) }
             Box(Modifier.guide(4)) { Tool(if (listMode) Symbol.GRID else Symbol.LIST, if (listMode) tr("Grid") else tr("List"), action = switchLayout) }
+            }
             Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.chromeCapsule(), verticalAlignment = Alignment.CenterVertically) {
                 if (editing) TextButton(onClick = done) { Text(tr("Done"), color = Signal) }
                 else {
                     val drawn = LocalArtwork.current
@@ -374,7 +410,7 @@ private fun Toolbar(filter: Selection, listMode: Boolean, short: Boolean, profil
                 progress.snapTo(0f)
                 if (holding) progress.animateTo(1f, tween(duration, easing = LinearEasing))
             }
-            Box(Modifier.heightIn(min=44.dp).guide(7).pointerInput(guide) {
+            Box(Modifier.chromeCapsule().then(if (glass) Modifier.padding(horizontal = 8.dp) else Modifier).heightIn(min=44.dp).guide(7).pointerInput(guide) {
                 detectTapGestures(
                     onPress = {
                         holding = true
@@ -417,8 +453,8 @@ private fun AddButton(add: () -> Unit) {
     )
     val shape = CircleShape
     Box(
-        Modifier.size(48.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(2.dp, shape).clip(shape).background(Signal)
+        Modifier.size(48.dp).trackPlus().graphicsLayer { scaleX = scale; scaleY = scale }
+            .shadow(if (glass) 8.dp else 2.dp, shape).frost(shape).glassPane(shape, Signal, .89f)
             .semantics { contentDescription = tr("Add entry") }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = add)
             .drawBehind {
@@ -468,3 +504,4 @@ private fun DeletePrompt(title: String, message: String, dismiss: () -> Unit, re
         }
     )
 }
+

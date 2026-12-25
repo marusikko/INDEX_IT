@@ -15,6 +15,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -31,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -92,16 +95,13 @@ fun Details(
         })
     }
     Surface(Modifier.fillMaxSize()) {
+        if (glass) GlassEntryLight(if (drawn) entry.drawingPath else entry.coverPath)
         BoxWithConstraints(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
             val wide = maxWidth >= 660.dp
             val posterWidth = (maxHeight * (if (wide) .44f else .31f)).coerceIn(124.dp, 250.dp)
             val artwork: @Composable () -> Unit = {
-                Box(
-                    Modifier.fillMaxWidth().clip(Tile).dotPaper()
-                        .padding(12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(Modifier.padding(vertical = 14.dp).width(posterWidth).tilted(tilt).shadow(8.dp, Tile, clip = false)) {
+                CoverPaper(tilt) {
+                    Box(Modifier.padding(vertical = 14.dp).width(posterWidth).tilted(tilt)) {
                         CompositionLocalProvider(LocalArtwork provides drawn) {
                             Box(Modifier.pointerInput(entry.id) {
                                 var dx = 0f
@@ -116,7 +116,8 @@ fun Details(
                 }
             }
             Column(Modifier.widthIn(max = if (wide) 960.dp else 520.dp).fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)
+                    .then(if (glass) Modifier.glassPane(CircleShape, strength = .66f) else Modifier),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = back, modifier = Modifier.semantics {
                         contentDescription = tr("Back to library")
@@ -138,21 +139,54 @@ fun Details(
                     TrashButton(tr("Delete entry")) { confirming = true }
                 }
                 val body = Modifier.verticalScroll(rememberScrollState())
-                    .padding(start = 18.dp, end = 18.dp, bottom = 32.dp)
+                    .padding(start = 18.dp, end = 18.dp, bottom = 32.dp, top = if (glass) 8.dp else 0.dp)
+                val notes = if (glass) Modifier.glassPane(RoundedCornerShape(28.dp), strength = .73f)
+                    .padding(16.dp) else Modifier
                 if (wide) {
                     Row(body, horizontalArrangement = Arrangement.spacedBy(32.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(.85f)) { artwork() }
-                        Column(Modifier.weight(1.15f)) { EntryInfo(entry, rate, stage, history, describe) }
+                        Column(Modifier.weight(1.15f).then(notes)) { EntryInfo(entry, rate, stage, history, describe) }
                     }
                 } else {
-                    Column(body, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Column(body, verticalArrangement = Arrangement.spacedBy(if (glass) 14.dp else 24.dp)) {
                         artwork()
-                        Column { EntryInfo(entry, rate, stage, history, describe) }
+                        Column(notes) { EntryInfo(entry, rate, stage, history, describe) }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CoverPaper(
+    coverTilt: State<Offset>? = null,
+    action: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    if (glass) {
+        val shape = RoundedCornerShape(if (coverTilt != null) 28.dp else 22.dp)
+        Box(Modifier.fillMaxWidth().glassPane(shape, strength = if (coverTilt != null) .25f else .52f)
+            .clip(shape).then(action).padding(12.dp), contentAlignment = Alignment.Center, content = content)
+        return
+    }
+    val base = Modifier.fillMaxWidth().clip(Tile)
+    if (!rememberLiquidEnabled()) {
+        Box(base.dotPaper().then(action).padding(12.dp), contentAlignment = Alignment.Center, content = content)
+        return
+    }
+    // The details screen already tracks orientation for its 3D cover.
+    val lean = if (coverTilt == null) rememberLiquidTilt() else remember(coverTilt) {
+        derivedStateOf { coverTilt.value / 10f }
+    }
+    var bounds by remember { mutableStateOf(IntSize.Zero) }
+    val motion = with(LocalDensity.current) {
+        rememberLiquidMotion(bounds.width.toDp(), bounds.height.toDp(), lean)
+    }
+    Box(base.background(Paper).onSizeChanged { bounds = it }.liquidInput(motion)) {
+        LiquidBackdrop(motion, Modifier.matchParentSize())
+        Box(Modifier.fillMaxWidth().then(action).padding(12.dp), contentAlignment = Alignment.Center, content = content)
     }
 }
 
@@ -180,7 +214,9 @@ private fun EntryInfo(
     }
     Text(entry.title, fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-1.3).sp,
         fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically,
+        modifier = if (glass) Modifier.padding(vertical = 9.dp) else Modifier,
+        horizontalArrangement = Arrangement.spacedBy(if (glass) 10.dp else 0.dp)) {
         StageMenu(entry.stage, stage)
         Text(listOfNotNull(entry.year.takeIf { it > 0 }?.toString(), detail).joinToString("  ·  "),
             style = Mono, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -188,7 +224,7 @@ private fun EntryInfo(
     val credits = listOfNotNull(entry.creator, entry.genres).joinToString("  ·  ")
     if (credits.isNotEmpty()) Text(credits, fontSize = 14.sp, color = Muted)
     Spacer(Modifier.height(12.dp))
-    HorizontalDivider(color = Paper, thickness = 2.dp)
+    HorizontalDivider(color = if (glass) Ink.copy(.12f) else Paper, thickness = if (glass) 1.dp else 2.dp)
     Spacer(Modifier.height(20.dp))
     Rating(entry.rating, rate)
     Spacer(Modifier.height(16.dp))
@@ -272,10 +308,15 @@ fun CreateEntry(
     val canSave = !(fetching && selected?.id?.startsWith("steam:") == true && year.isBlank()) && categoryId == category.id && !saving && title.isNotBlank() && !badYear && !badMinutes
 
     BackHandler(enabled = saving) {}
-    Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize(), color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+        contentColor = if (glass) Ink else contentColorFor(MaterialTheme.colorScheme.surface)) {
+        if (glass) GlassEntryLight(original?.coverPath, editing = true)
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 540.dp).fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 18.dp, top = 8.dp, bottom = 12.dp),
+                val toolbar = if (glass) Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    .glassPane(CircleShape, strength = .71f).padding(start = 2.dp, end = 6.dp, top = 3.dp, bottom = 3.dp)
+                    else Modifier.padding(start = 6.dp, end = 18.dp, top = 8.dp, bottom = 12.dp)
+                Row(Modifier.fillMaxWidth().then(toolbar),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = back, enabled = !saving, modifier = Modifier.semantics {
                         contentDescription = tr("Cancel")
@@ -286,7 +327,7 @@ fun CreateEntry(
                         }
                     }
                     Text(if (original == null) tr("New entry") else tr("Edit entry"), Modifier.weight(1f).semantics { heading() },
-                        fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp)
+                        fontSize = if (glass) 21.sp else 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp)
                     Button(
                         modifier = Modifier.guide(8), enabled = canSave,
                         onClick = {
@@ -301,14 +342,18 @@ fun CreateEntry(
                                 minutes = minutes.toIntOrNull()?.takeIf { kind == Kind.MOVIE }
                             ), cover)
                         },
-                        shape = Tile
+                        shape = if (glass) CircleShape else Tile,
+                        colors = if (glass) ButtonDefaults.buttonColors(
+                            containerColor = Signal, contentColor = Color.White,
+                            disabledContainerColor = Ink.copy(.09f), disabledContentColor = Ink.copy(.5f)
+                        ) else ButtonDefaults.buttonColors()
                     ) {
                         if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         else Text(if (original == null) tr("Add") else tr("Save"))
                     }
                 }
                 Column(Modifier.verticalScroll(rememberScrollState())
-                    .padding(start = 18.dp, end = 18.dp, bottom = 24.dp),
+                    .padding(start = 18.dp, end = 18.dp, bottom = 24.dp, top = if (glass) 6.dp else 0.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     CategoryRail(categories, categoryId, onSelect = {
                         focus.clearFocus()
@@ -332,25 +377,29 @@ fun CreateEntry(
                         }
                     }
                     if (training == null && duplicate && original == null) Text(tr("Already in your library · Add will create another copy."),
+                        modifier = if (glass) Modifier.glassPane(Tile, strength = .8f).padding(10.dp) else Modifier,
                         color = Signal, fontSize = 13.sp)
                     if (fetching) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
-                    Row(Modifier.fillMaxWidth().clip(Tile).dotPaper()
-                        .clickable(enabled = !saving, role = Role.Button, onClick = { focus.clearFocus(); pick() })
-                        .padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Crossfade(cover, Modifier.width(72.dp), label = "Cover preview") { uri ->
-                            if (uri != null) CoverPreview(uri)
-                            else Box(Modifier.fillMaxWidth().aspectRatio(.71f)
-                                .background(Sheet, Tile), contentAlignment = Alignment.Center) {
-                                Canvas(Modifier.size(20.dp)) {
-                                    drawLine(Signal, Offset(0f, center.y), Offset(size.width, center.y), 2.dp.toPx())
-                                    drawLine(Signal, Offset(center.x, 0f), Offset(center.x, size.height), 2.dp.toPx())
+                    CoverPaper(action = Modifier.clickable(enabled = !saving, role = Role.Button) {
+                        focus.clearFocus()
+                        pick()
+                    }) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Crossfade(cover, Modifier.width(72.dp), label = "Cover preview") { uri ->
+                                if (uri != null) CoverPreview(uri)
+                                else Box(Modifier.fillMaxWidth().aspectRatio(.71f)
+                                    .glassPane(Tile, strength = .66f), contentAlignment = Alignment.Center) {
+                                    Canvas(Modifier.size(20.dp)) {
+                                        drawLine(Signal, Offset(0f, center.y), Offset(size.width, center.y), 2.dp.toPx())
+                                        drawLine(Signal, Offset(center.x, 0f), Offset(center.x, size.height), 2.dp.toPx())
+                                    }
                                 }
                             }
+                            Text(if (cover == null) tr("Choose cover") else tr("Change cover"),
+                                Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            if (cover != null) Tool(Symbol.CLOSE, tr("Remove cover")) { cover = null }
                         }
-                        Text(if (cover == null) tr("Choose cover") else tr("Change cover"),
-                            Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                        if (cover != null) Tool(Symbol.CLOSE, tr("Remove cover")) { cover = null }
                     }
 
                     AnimatedContent(kind, transitionSpec = {
@@ -370,24 +419,31 @@ fun CreateEntry(
                     if (kind == Kind.GAME && platforms.size > 1) {
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             platforms.forEach { name ->
-                                Text(name, Modifier.clip(Tile).background(if (platform == name) Ink else Paper)
+                                val shape = if (glass) CircleShape else Tile
+                                Text(name, Modifier.clip(shape).glassPane(shape, if (platform == name) Ink else Paper)
                                     .clickable { platform = name }.padding(horizontal = 12.dp, vertical = 10.dp),
                                     color = if (platform == name) Sheet else Ink, fontSize = 13.sp)
                             }
                         }
                     }
                     listOfNotNull(selected?.creator, selected?.genres).joinToString("  ·  ").takeIf { it.isNotEmpty() }
-                        ?.let { Text(it, color = Muted, fontSize = 14.sp) }
+                        ?.let { Text(it, color = Muted, fontSize = 14.sp,
+                            modifier = if (glass) Modifier.glassPane(Tile, strength = .8f).padding(10.dp) else Modifier) }
                     EntryField(tr("Year"), year, { year = it }, digits = 4, invalid = badYear, last = true)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    val section = if (glass) Modifier.glassPane(RoundedCornerShape(22.dp), strength = .63f)
+                        .padding(horizontal = 14.dp, vertical = 6.dp) else Modifier
+                    Row(Modifier.fillMaxWidth().then(section), verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("Status"), style = Mono, color = Muted, modifier = Modifier.weight(1f))
                         StageMenu(stage) { stage = it }
                     }
-                    Column(Modifier.padding(top = 6.dp)) { Rating(rating) { rating = it } }
-                    CompletionDate(kind,date) { date=it }
+                    Column(if (glass) section else Modifier.padding(top = 6.dp)) { Rating(rating) { rating = it } }
+                    Box(section) { CompletionDate(kind,date) { date=it } }
                     Column {
                         OutlinedTextField(description, { description = it.take(20_000) },
-                            modifier = Modifier.fillMaxWidth(), shape = Tile, minLines = 3, maxLines = 7,
+                            modifier = Modifier.fillMaxWidth().then(if (glass) Modifier.glassPane(
+                                RoundedCornerShape(22.dp), strength = .72f) else Modifier),
+                            shape = if (glass) RoundedCornerShape(22.dp) else Tile, minLines = 3, maxLines = 7,
+                            colors = if (glass) glassOutlineColors() else OutlinedTextFieldDefaults.colors(),
                             placeholder = { NotePrompt(kind) },
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                     }
@@ -402,13 +458,14 @@ private fun EntryField(
     label: String, value: String, update: (String) -> Unit,
     digits: Int? = null, invalid: Boolean = false, last: Boolean = false
 ) {
+    val fieldColor = if (glass) Color.Transparent else Paper
     TextField(
         value = value,
         onValueChange = { next ->
             if (digits == null) update(next.take(1024))
             else update(next.filter { it in '0'..'9' }.take(digits))
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(if (glass) Modifier.glassPane(RoundedCornerShape(22.dp), strength = .72f) else Modifier),
         label = { Text(label) },
         singleLine = true,
         isError = invalid,
@@ -418,9 +475,9 @@ private fun EntryField(
             keyboardType = if (digits == null) KeyboardType.Text else KeyboardType.Number,
             imeAction = if (last) ImeAction.Done else ImeAction.Next
         ),
-        shape = Tile,
+        shape = if (glass) RoundedCornerShape(22.dp) else Tile,
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = Paper, unfocusedContainerColor = Paper, errorContainerColor = Paper,
+            focusedContainerColor = fieldColor, unfocusedContainerColor = fieldColor, errorContainerColor = fieldColor,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
             errorIndicatorColor = Color.Transparent, focusedLabelColor = Signal, unfocusedLabelColor = Muted
         )

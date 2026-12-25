@@ -31,7 +31,7 @@ internal fun CategoryCaption(category: Category, height: Dp, scroll: CountScroll
         var draft by rememberSaveable { mutableStateOf(title) }
         AlertDialog(onDismissRequest = { dialog = false }, containerColor = Sheet,
             title = { Text(tr("List name")) },
-            text = { OutlinedTextField(draft, { draft = it.take(Category.MAX_LENGTH) }, singleLine = true, shape = Tile) },
+            text = { OutlinedTextField(draft, { draft = it.take(Category.MAX_LENGTH) }, singleLine = true, shape = Tile, colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent)) },
             confirmButton = { TextButton(enabled = draft.isNotBlank(), onClick = {
                 rename(draft.trim()); dialog = false
             }) { Text(tr("Save")) } },
@@ -101,3 +101,4 @@ internal fun sortLines(order: Order, line: (Int,Int,Int,Int) -> Unit) {
         line(15,3,15,17); line(11,13,15,17); line(19,13,15,17)
     }
 }
+

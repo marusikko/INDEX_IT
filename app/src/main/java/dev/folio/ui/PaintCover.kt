@@ -61,7 +61,7 @@ fun PaintCover(entry: Entry, busy: Boolean, back: () -> Unit, save: (Bitmap) -> 
         confirmButton = { TextButton(onClick = back) { Text(tr("Discard")) } },
         dismissButton = { TextButton(onClick = { cancel = false }) { Text(tr("Keep drawing")) } })
     Surface(Modifier.fillMaxSize(), color = Paper, contentColor = Ink) {
-        Column(Modifier.safeDrawingPadding().padding(horizontal = 14.dp),
+        Column(Modifier.glassSky().safeDrawingPadding().padding(horizontal = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             val bitmap = state.image
             Row(Modifier.fillMaxWidth().height(58.dp),verticalAlignment = Alignment.CenterVertically) {
@@ -76,7 +76,7 @@ fun PaintCover(entry: Entry, busy: Boolean, back: () -> Unit, save: (Bitmap) -> 
                 } else CircularProgressIndicator()
             }
             val labels = listOf(tr("Brush size"),tr("Brush color"),tr("Eraser"),tr("Onion skin"),tr("Fill"),tr("Undo"),tr("Redo"),tr("Clear canvas"))
-            Column(Modifier.padding(vertical = 6.dp)) {
+            Column(Modifier.then(if (glass) Modifier.glassPane(Tile, strength = .30f) else Modifier).padding(vertical = 6.dp)) {
                 listOf(listOf(1,4,5,6),listOf(0,2,3,7)).forEach { row ->
                 Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().height(62.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -90,7 +90,7 @@ fun PaintCover(entry: Entry, busy: Boolean, back: () -> Unit, save: (Bitmap) -> 
                     Box {
                         val active = when(i) { 2 -> erasing; 3 -> trace; 4 -> bucket; else -> menu == i }
                         val tint = if (active) Sheet else Ink
-                        Box(Modifier.then(if (i==3) Modifier.guide(11) else Modifier).size(52.dp).alpha(if (enabled) 1f else .32f).clip(CircleShape).background(if (active) Ink else Sheet)
+                        Box(Modifier.then(if (i==3) Modifier.guide(11) else Modifier).size(52.dp).alpha(if (enabled) 1f else .32f).clip(CircleShape).glassPane(CircleShape, if (active) Ink else Sheet)
                             .semantics { contentDescription = label; selected = active }.combinedClickable(role = Role.Button, onLongClick = { tick(); hint=i },onClick = {
                                 if (!enabled) return@combinedClickable
                                 tick()
