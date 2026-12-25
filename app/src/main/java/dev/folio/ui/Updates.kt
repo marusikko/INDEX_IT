@@ -13,7 +13,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Request
-import org.json.JSONObject
+import kotlinx.serialization.json.*
 
 internal fun newerVersion(tag: String, current: String): Boolean {
     fun parts(value:String): List<Int>? {
@@ -31,18 +31,45 @@ internal fun newerVersion(tag: String, current: String): Boolean {
 }
 
 internal data class Release(val tag:String,val url:String,val digest:String,val bytes:Long)
+internal data class Latest(val tag: String, val apk: Release?)
+private const val REPO = "https://github.com/marusikko/INDEX_IT/releases"
+
+internal fun parseLatest(body: String, current: String): Latest {
+    val json = Json.parseToJsonElement(body).jsonObject
+    val tag = json.getValue("tag_name").jsonPrimitive.content
+    require(tag.matches(Regex("v?[0-9]+([.][0-9]+){1,3}")))
+    if (!newerVersion(tag, current)) return Latest(tag, null)
+    val apk = (json["assets"] as? JsonArray)?.filterIsInstance<JsonObject>()?.firstNotNullOfOrNull { asset ->
+        val url = (asset["browser_download_url"] as? JsonPrimitive)?.content ?: return@firstNotNullOfOrNull null
+        val bytes = (asset["size"] as? JsonPrimitive)?.longOrNull ?: return@firstNotNullOfOrNull null
+        if (!url.startsWith("$REPO/download/$tag/") || !url.endsWith(".apk") || bytes !in 1L..250_000_000L) null
+        else Release(tag, url, (asset["digest"] as? JsonPrimitive)?.contentOrNull.orEmpty(), bytes)
+    }
+    return Latest(tag, apk)
+}
+
 internal object Updates {
-    suspend fun latest():Release = withContext(Dispatchers.IO) {
+    private val redirectClient by lazy { catalogHttp.newBuilder().followRedirects(false).build() }
+    suspend fun latest():Latest = withContext(Dispatchers.IO) {
         val query=Request.Builder().url("https://api.github.com/repos/marusikko/INDEX_IT/releases/latest")
             .header("Cache-Control","no-cache").build()
-        catalogHttp.newCall(query).execute().use { response ->
-            check(response.isSuccessful)
-            val json=JSONObject(response.body!!.string())
-            val tag=json.getString("tag_name")
-            require(tag.matches(Regex("v?[0-9]+([.][0-9]+){1,3}")))
-            val files=json.getJSONArray("assets")
-            val apk=(0 until files.length()).map { files.getJSONObject(it) }.first { it.getString("name").endsWith(".apk") }
-            Release(tag,apk.getString("browser_download_url"),apk.optString("digest"),apk.getLong("size"))
+        try {
+            catalogHttp.newCall(query).execute().use { response ->
+                check(response.isSuccessful)
+                parseLatest(response.body!!.string(), BuildConfig.VERSION_NAME)
+            }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) {
+            ensureActive()
+            // GitHub's public redirect also works when the anonymous API quota is exhausted.
+            val request = Request.Builder().url("$REPO/latest").head().build()
+            redirectClient.newCall(request).execute().use { response ->
+                check(response.isRedirect)
+                val location = request.url.resolve(checkNotNull(response.header("Location"))).toString()
+                val tag = location.removePrefix("$REPO/tag/")
+                require(tag.matches(Regex("v?[0-9]+([.][0-9]+){1,3}")))
+                Latest(tag, null)
+            }
         }
     }
 
@@ -98,17 +125,11 @@ internal object Updates {
             if (last == 0L || now-last !in 0L until DAY) {
                 prefs.edit().putLong("lastCheck",now).apply()
                 try {
-                    val request = Request.Builder().url("https://api.github.com/repos/marusikko/INDEX_IT/releases/latest")
-                        .header("Accept","application/vnd.github+json").build()
-                    catalogHttp.newCall(request).execute().use { response ->
-                        if (response.isSuccessful) {
-                            val tag = JSONObject(response.body!!.string()).getString("tag_name")
-                            prefs.edit().putString("tag",tag).apply()
-                        }
-                    }
-                } catch (_: java.io.IOException) {
+                    prefs.edit().putString("tag",latest().tag).apply()
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) {
                     // Keep the last successful response while offline.
-                } catch (_: org.json.JSONException) { }
+                }
             }
             prefs.getString("tag",null)?.takeIf { newerVersion(it, BuildConfig.VERSION_NAME) }
         }
@@ -138,25 +159,41 @@ internal fun UpdateDialog(close:()->Unit, report:(String?)->Unit) {
             }
         } catch (_:Exception) { status="Update failed" }
     }
-    LaunchedEffect(Unit) {
+    var attempt by remember { mutableIntStateOf(0) }
+    var available by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(attempt) {
+        status="Checking…"
         try {
             val found=Updates.latest()
             context.getSharedPreferences("github-releases",0).edit().putString("tag",found.tag)
                 .putLong("lastCheck",System.currentTimeMillis()).apply()
-            release=found.takeIf { newerVersion(it.tag,BuildConfig.VERSION_NAME) }
-            report(release?.tag)
-            status=if(release==null) "Up to date" else "Update available"
-        } catch(e:CancellationException) { throw e } catch(_:Exception) { status="Update failed" }
+            available=found.tag.takeIf { newerVersion(it,BuildConfig.VERSION_NAME) }
+            release=found.apk
+            report(available)
+            status=if(available==null) "Latest version" else "Update available"
+        } catch(e:CancellationException) { throw e } catch(_:Exception) { status="Could not check for updates" }
     }
     AlertDialog(onDismissRequest=close,containerColor=Sheet,title={Text("INDEX_IT")},
         text={Column {
-            Text(tr(status)+" "+(release?.tag ?: "v"+BuildConfig.VERSION_NAME))
+            Text(tr(status))
+            Text(available ?: "v"+BuildConfig.VERSION_NAME, style=Mono)
             if(progress>=0f) {
                 LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().padding(vertical=12.dp),color=Signal)
                 Text("${(progress*100).toInt()}%",style=Mono)
             }
         }},
-        confirmButton={release?.let { found ->
+        confirmButton={
+            if(status=="Could not check for updates") {
+                TextButton(onClick={attempt++}) { Text(tr("Retry")) }
+            } else if(available!=null && release==null) {
+                TextButton(onClick={
+                    try {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("$REPO/tag/$available")))
+                    } catch (_:android.content.ActivityNotFoundException) { status="Could not check for updates" }
+                }) { Text("GitHub") }
+            }
+            release?.let { found ->
             TextButton(enabled=progress<0f,onClick={
                 val existing=apk
                 if (existing!=null) install(existing) else scope.launch {
