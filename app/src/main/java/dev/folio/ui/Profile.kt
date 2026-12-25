@@ -234,7 +234,7 @@ fun ProfilePanel(
                         }
                     }
                     ProfileSwitch(row, MenuIcon.TICKS, tr("Haptic feedback"), haptics, setHaptics)
-                    ThemePicker(Modifier.fillMaxWidth(), prefs::chooseInterfaceTheme)
+                    ThemePicker(row, prefs::chooseInterfaceTheme)
                     Row(row.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                         val half = Modifier.weight(1f).fillMaxHeight()
                         ProfileAction(half, MenuIcon.EXPORT, tr("Export"), !busy) {
